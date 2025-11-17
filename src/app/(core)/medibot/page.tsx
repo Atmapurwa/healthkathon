@@ -5,11 +5,13 @@ import { Message, MessageContent, MessageResponse } from '@/components/ai-elemen
 import { PromptInput, PromptInputMessage, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { createClient } from '@/lib/supabase/client';
 import { useChat } from '@ai-sdk/react';
 import { MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Chat() {
+	const supabase = createClient();
 	const [input, setInput] = useState('');
 	const { messages, sendMessage, status } = useChat();
 
