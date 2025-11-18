@@ -103,11 +103,11 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
                         <SidebarMenuButton size="lg" asChild>
                             <Link href="/">
                                 <Image
-                                    className="h-10 w-fit"
-                                    src="/assets/img/logo/Soulmi_Logo_Color.png"
-                                    alt="Soulmi Logo"
-                                    width={3232}
-                                    height={900}
+                                    className="h-12 w-fit"
+                                    src="/assets/img/logo/inhealth.png"
+                                    alt="InHealth Logo"
+                                    width={4340}
+                                    height={1200}
                                     priority
                                 />
                             </Link>
