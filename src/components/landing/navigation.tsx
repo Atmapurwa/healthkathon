@@ -23,7 +23,7 @@ export function Navigation() {
                         <Link href="/">
                             <Image
                                 className="h-10 w-fit"
-                                src="/assets/img/logo/inhealth.png"
+                                src="/assets/img/logo/inhealth.webp"
                                 alt="InHealth Logo"
                                 width={4340}
                                 height={1200}

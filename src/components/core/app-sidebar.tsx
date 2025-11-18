@@ -104,7 +104,7 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
                             <Link href="/">
                                 <Image
                                     className="h-12 w-fit"
-                                    src="/assets/img/logo/inhealth.png"
+                                    src="/assets/img/logo/inhealth.webp"
                                     alt="InHealth Logo"
                                     width={4340}
                                     height={1200}
