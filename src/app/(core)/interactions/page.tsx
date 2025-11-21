@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { findInteractions, getInteractionStats, type InteractionRule } from '@/lib/interactions-db';
+import { getLocalDateString } from '@/lib/utils';
 
 // Types
 interface Medicine {
@@ -106,7 +107,7 @@ export default function InteractionsPage() {
             name: newMedicineName,
             dosage: newMedicineDosage,
             frequency: newMedicineFrequency,
-            startDate: new Date().toISOString().split('T')[0],
+            startDate: getLocalDateString(),
             notes: newMedicineNotes,
         };
 

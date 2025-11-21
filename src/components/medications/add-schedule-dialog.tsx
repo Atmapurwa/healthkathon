@@ -37,7 +37,11 @@ export function AddScheduleDialog({
   const [specificTimes, setSpecificTimes] = useState<string[]>(['08:00']); // Format 24 jam: HH:MM
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([]);
   const [intervalHours, setIntervalHours] = useState(6);
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(() => {
+    // Get local date without timezone conversion
+    const { getLocalDateString } = require('@/lib/utils');
+    return getLocalDateString();
+  });
   const [endDate, setEndDate] = useState('');
 
   const handleAddTime = () => {
@@ -54,9 +58,11 @@ export function AddScheduleDialog({
   };
 
   const handleTimeChange = (index: number, value: string) => {
+    console.log('⏰ Time input changed:', { index, value, type: typeof value });
     const newTimes = [...specificTimes];
     newTimes[index] = value;
     setSpecificTimes(newTimes);
+    console.log('⏰ Updated times:', newTimes);
   };
 
   const toggleDayOfWeek = (day: number) => {
@@ -89,6 +95,8 @@ export function AddScheduleDialog({
         scheduleData.interval_hours = intervalHours;
       }
 
+      console.log('📤 Sending schedule data:', scheduleData);
+      
       const response = await fetch('/api/schedules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -96,11 +104,17 @@ export function AddScheduleDialog({
       });
 
       const result = await response.json();
+      console.log('📥 Response:', result);
 
       if (result.error) {
         throw new Error(result.error);
       }
 
+      if (!result.data) {
+        console.warn('⚠️ No data returned from API');
+      }
+
+      alert('✅ Jadwal berhasil ditambahkan!');
       onOpenChange(false);
       onSuccess?.();
     } catch (error: any) {
@@ -121,14 +135,7 @@ export function AddScheduleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <style>{`
-          input[type="time"]::-webkit-calendar-picker-indicator {
-            filter: invert(0.5);
-          }
-          input[type="time"]::-webkit-datetime-edit-ampm-field {
-            display: none;
-          }
-        `}</style>
+
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Frequency Type */}
@@ -154,13 +161,31 @@ export function AddScheduleDialog({
               {specificTimes.map((time, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
-                    type="time"
+                    type="text"
                     value={time}
-                    onChange={(e) => handleTimeChange(index, e.target.value)}
-                    placeholder="HH:MM"
-                    pattern="[0-9]{2}:[0-9]{2}"
-                    step="60"
-                    lang="id-ID"
+                    onChange={(e) => {
+                      let value = e.target.value;
+                      value = value.replace(/[^0-9:]/g, '');
+                      if (value.length === 2 && !value.includes(':')) {
+                        value = value + ':';
+                      }
+                      handleTimeChange(index, value);
+                    }}
+                    onBlur={(e) => {
+                      const value = e.target.value;
+                      const match = value.match(/^(\d{1,2}):?(\d{0,2})$/);
+                      if (match) {
+                        let hours = parseInt(match[1]);
+                        let minutes = match[2] ? parseInt(match[2]) : 0;
+                        if (hours > 23) hours = 23;
+                        if (minutes > 59) minutes = 59;
+                        const formatted = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+                        handleTimeChange(index, formatted);
+                      }
+                    }}
+                    placeholder="HH:MM (08:00, 14:30, 20:00)"
+                    maxLength={5}
+                    className="font-mono"
                     required
                   />
                   {specificTimes.length > 1 && (
@@ -209,13 +234,31 @@ export function AddScheduleDialog({
                 {specificTimes.map((time, index) => (
                   <div key={index} className="flex gap-2">
                     <Input
-                      type="time"
+                      type="text"
                       value={time}
-                      onChange={(e) => handleTimeChange(index, e.target.value)}
-                      placeholder="HH:MM"
-                      pattern="[0-9]{2}:[0-9]{2}"
-                      step="60"
-                      lang="id-ID"
+                      onChange={(e) => {
+                        let value = e.target.value;
+                        value = value.replace(/[^0-9:]/g, '');
+                        if (value.length === 2 && !value.includes(':')) {
+                          value = value + ':';
+                        }
+                        handleTimeChange(index, value);
+                      }}
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        const match = value.match(/^(\d{1,2}):?(\d{0,2})$/);
+                        if (match) {
+                          let hours = parseInt(match[1]);
+                          let minutes = match[2] ? parseInt(match[2]) : 0;
+                          if (hours > 23) hours = 23;
+                          if (minutes > 59) minutes = 59;
+                          const formatted = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+                          handleTimeChange(index, formatted);
+                        }
+                      }}
+                      placeholder="HH:MM (08:00, 14:30, 20:00)"
+                      maxLength={5}
+                      className="font-mono"
                       required
                     />
                     {specificTimes.length > 1 && (
