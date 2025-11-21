@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from "react"
 import {
     BellPlus,
@@ -23,14 +25,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
-// import { createClient } from "@/utils/supabase/server"
-import { redirect } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
-// import Feedback from "./Feedback"
-// import Plan from "./Plan"
-// import { Subscription } from "@/types/subscription.types"
-// import { PostgrestError } from "@supabase/supabase-js"
+import { useAuth } from "@/hooks/use-auth"
 
 const dataNav = {
     navMain: [
@@ -57,43 +54,19 @@ const dataNav = {
     ],
 }
 
-export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    // const supabase = await createClient()
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { user, signOut, loading } = useAuth();
 
-    // const { data, error } = await supabase.auth.getUser()
-    // if (error || !data?.user) {
-    //     // redirect('/login')
-    // }
-
-    // GET USER ID
-    // const id = data.user?.id
-
-    // let { data: subscription, error: errorSubs } = await supabase
-    //     .from('subscription')
-    //     .select('plan(name)')
-    //     .eq("user_id", id)
-    //     .single() as {
-    //         data: Subscription | null,
-    //         error: PostgrestError | null
-    //     };
-    // if (errorSubs) {
-    //     throw new Error(errorSubs.message);
-    // }
-    // if (!subscription) {
-    //     throw new Error("Data plan tidak lengkap atau kosong.");
-    // }
-
-
-    // const signOut = async () => {
-    //     "use server";
-    //     const supabase = await createClient();
-
-    //     const { error } = await supabase.auth.signOut();
-    //     if (error) {
-    //         console.error("Error signing out:", error);
-    //     }
-    //     redirect("/login");
-    // };
+    const getUserInitials = () => {
+        if (!user?.user_metadata?.full_name && !user?.email) return 'U';
+        const name = user.user_metadata?.full_name || user.email || '';
+        return name
+            .split(' ')
+            .map((n: string) => n[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2);
+    };
 
     return (
         <Sidebar variant="inset" {...props}>
@@ -155,12 +128,48 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
                     </SidebarGroup>
                 } */}
 
+                {/* Logout Button */}
+                {user && (
+                    <SidebarGroup className="mt-auto">
+                        <SidebarGroupContent>
+                            <SidebarMenu>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton onClick={signOut}>
+                                        <LogOut />
+                                        <span className="font-medium">Log out</span>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            </SidebarMenu>
+                        </SidebarGroupContent>
+                    </SidebarGroup>
+                )}
+
             </SidebarContent>
-            {/* <SidebarFooter>
-                {data?.user &&
-                    <Plan subs={subscription?.plan?.name} />
-                }
-            </SidebarFooter> */}
+            
+            {/* User Info Footer */}
+            {user && (
+                <SidebarFooter>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton size="lg" asChild>
+                                <Link href="/settings">
+                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold">
+                                        {getUserInitials()}
+                                    </div>
+                                    <div className="flex flex-col gap-0.5 flex-1 text-left text-sm leading-tight">
+                                        <span className="font-semibold truncate">
+                                            {user.user_metadata?.full_name || 'User'}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground truncate">
+                                            {user.email}
+                                        </span>
+                                    </div>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarFooter>
+            )}
         </Sidebar>
     )
 }

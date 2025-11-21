@@ -1,16 +1,24 @@
-// import { AppSidebar } from "@/components/core/app-sidebar"
 import { AppSidebar } from "@/components/core/app-sidebar"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
+import { createClient } from "@/lib/supabase/server"
+import { redirect } from "next/navigation"
 import { FontProvider } from '@/contexts/FontContext';
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
     children,
 }: {
     children: React.ReactNode
 }) {
+    // Check authentication
+    const supabase = await createClient()
+    const { data: { user }, error } = await supabase.auth.getUser()
 
+    // Redirect to login if not authenticated
+    if (!user || error) {
+        redirect('/login')
+    }
 
     return (
         <FontProvider>

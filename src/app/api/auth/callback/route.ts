@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 export async function GET(request:Request) {
     const {searchParams, origin} = new URL(request.url);
     const code = searchParams.get('code');
-    const next = searchParams.get('next') || '/reminders';
+    // Support both 'next' and 'redirect' parameters for backward compatibility
+    const next = searchParams.get('redirect') || searchParams.get('next') || '/reminders';
 
     if(code){
         const supabase = await createClient();
