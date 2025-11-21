@@ -1,8 +1,14 @@
 import { createClient } from "@/lib/supabase/client";
 import { redirect } from "next/navigation";
 
-export const handleSignInWithGoogle = async () => {
+export const handleSignInWithGoogle = async (redirectPath?: string) => {
   const supabase = createClient();
+
+  // Build callback URL with redirect parameter
+  const callbackUrl = new URL('/api/auth/callback', process.env.NEXT_PUBLIC_BASE_URL!)
+  if (redirectPath) {
+    callbackUrl.searchParams.set('redirect', redirectPath)
+  }
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -11,13 +17,11 @@ export const handleSignInWithGoogle = async () => {
         access_type: "offline",
         prompt: "consent",
       },
-      redirectTo: `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/callback`,
+      redirectTo: callbackUrl.toString(),
     },
   });
 
   if (data.url) {
-    // const user = await supabase.auth.getUser() 
-    // tempChatToDatabase(String(user.data.user?.id))
     redirect(data.url); // use the redirect API for your server framework
   }
 };

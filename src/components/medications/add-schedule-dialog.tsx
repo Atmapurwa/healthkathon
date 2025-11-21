@@ -34,14 +34,19 @@ export function AddScheduleDialog({
 }: AddScheduleDialogProps) {
   const [loading, setLoading] = useState(false);
   const [frequencyType, setFrequencyType] = useState<FrequencyType>('daily');
-  const [specificTimes, setSpecificTimes] = useState<string[]>(['08:00']);
+  const [specificTimes, setSpecificTimes] = useState<string[]>(['08:00']); // Format 24 jam: HH:MM
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([]);
   const [intervalHours, setIntervalHours] = useState(6);
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState('');
 
   const handleAddTime = () => {
-    setSpecificTimes([...specificTimes, '12:00']);
+    // Tambah waktu baru dengan default 12:00 (format 24 jam)
+    const lastTime = specificTimes[specificTimes.length - 1];
+    const [hours] = lastTime.split(':').map(Number);
+    const newHour = (hours + 4) % 24; // Tambah 4 jam dari waktu terakhir
+    const newTime = `${String(newHour).padStart(2, '0')}:00`;
+    setSpecificTimes([...specificTimes, newTime]);
   };
 
   const handleRemoveTime = (index: number) => {
@@ -112,9 +117,18 @@ export function AddScheduleDialog({
         <DialogHeader>
           <DialogTitle>Tambah Jadwal Minum Obat</DialogTitle>
           <DialogDescription>
-            Atur jadwal rutin untuk minum obat ini.
+            Atur jadwal rutin untuk minum obat ini. Gunakan format 24 jam (contoh: 08:00, 14:00, 20:00).
           </DialogDescription>
         </DialogHeader>
+
+        <style>{`
+          input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.5);
+          }
+          input[type="time"]::-webkit-datetime-edit-ampm-field {
+            display: none;
+          }
+        `}</style>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Frequency Type */}
@@ -136,13 +150,17 @@ export function AddScheduleDialog({
           {/* Daily Schedule */}
           {frequencyType === 'daily' && (
             <div className="space-y-2">
-              <Label>Waktu Minum (per hari)</Label>
+              <Label>Waktu Minum (format 24 jam)</Label>
               {specificTimes.map((time, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
                     type="time"
                     value={time}
                     onChange={(e) => handleTimeChange(index, e.target.value)}
+                    placeholder="HH:MM"
+                    pattern="[0-9]{2}:[0-9]{2}"
+                    step="60"
+                    lang="id-ID"
                     required
                   />
                   {specificTimes.length > 1 && (
@@ -187,13 +205,17 @@ export function AddScheduleDialog({
               </div>
 
               <div className="space-y-2">
-                <Label>Waktu Minum</Label>
+                <Label>Waktu Minum (format 24 jam)</Label>
                 {specificTimes.map((time, index) => (
                   <div key={index} className="flex gap-2">
                     <Input
                       type="time"
                       value={time}
                       onChange={(e) => handleTimeChange(index, e.target.value)}
+                      placeholder="HH:MM"
+                      pattern="[0-9]{2}:[0-9]{2}"
+                      step="60"
+                      lang="id-ID"
                       required
                     />
                     {specificTimes.length > 1 && (

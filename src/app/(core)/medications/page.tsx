@@ -9,6 +9,7 @@ import { AddMedicationDialog } from '@/components/medications/add-medication-dia
 import { AddScheduleDialog } from '@/components/medications/add-schedule-dialog';
 import type { Medication, MedicationSchedule } from '@/lib/types/database.types';
 import { Pill, Calendar, Package, AlertCircle, X, Clock } from 'lucide-react';
+import { useMedicationReminders } from '@/hooks/use-medication-reminders';
 
 export default function MedicationsPage() {
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -17,6 +18,9 @@ export default function MedicationsPage() {
   const [loading, setLoading] = useState(true);
   const [addMedicationOpen, setAddMedicationOpen] = useState(false);
   const [addScheduleOpen, setAddScheduleOpen] = useState(false);
+  
+  // Initialize medication reminders notification
+  const { initializeReminders } = useMedicationReminders();
 
   useEffect(() => {
     fetchMedications();
@@ -55,6 +59,11 @@ export default function MedicationsPage() {
     } catch (error) {
       console.error('Failed to fetch schedules:', error);
     }
+  };
+
+  // Re-initialize reminders when medications or schedules change
+  const handleRefreshReminders = async () => {
+    await initializeReminders();
   };
 
   const handleDeleteMedication = async (id: string) => {

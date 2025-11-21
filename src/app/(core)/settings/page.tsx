@@ -23,12 +23,11 @@ import {
     Save
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { NotificationSettings } from '@/components/core/notification-settings';
 
 export default function SettingsPage() {
     const [darkMode, setDarkMode] = useState(false);
     const [emailNotifications, setEmailNotifications] = useState(true);
-    const [pushNotifications, setPushNotifications] = useState(true);
-    const [medicationReminders, setMedicationReminders] = useState(true);
     const [appointmentReminders, setAppointmentReminders] = useState(true);
 
     const handleSave = () => {
@@ -181,14 +180,18 @@ export default function SettingsPage() {
 
                         {/* Notifications Settings */}
                         <TabsContent value="notifications" className="space-y-4">
+                            {/* Desktop Notifications */}
+                            <NotificationSettings />
+
+                            {/* Other Notification Preferences */}
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Bell className="w-5 h-5" />
-                                        Notification Preferences
+                                        Other Notification Preferences
                                     </CardTitle>
                                     <CardDescription>
-                                        Manage how you receive notifications
+                                        Manage additional notification channels
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
@@ -205,42 +208,6 @@ export default function SettingsPage() {
                                             id="email-notifications"
                                             checked={emailNotifications}
                                             onCheckedChange={setEmailNotifications}
-                                        />
-                                    </div>
-
-                                    <Separator />
-
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="push-notifications" className="text-base">
-                                                Push Notifications
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                Receive push notifications on your device
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="push-notifications"
-                                            checked={pushNotifications}
-                                            onCheckedChange={setPushNotifications}
-                                        />
-                                    </div>
-
-                                    <Separator />
-
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="medication-reminders" className="text-base">
-                                                Medication Reminders
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                Get reminded when it's time to take medication
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="medication-reminders"
-                                            checked={medicationReminders}
-                                            onCheckedChange={setMedicationReminders}
                                         />
                                     </div>
 
