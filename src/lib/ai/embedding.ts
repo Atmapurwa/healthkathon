@@ -19,13 +19,35 @@ const generateChunks = (input: string): string[] => {
  * Generate embeddings for multiple chunks of text
  */
 export const generateEmbeddings = async (
-  value: string
+  value: string,
+  resourceId?: string
 ): Promise<EmbeddingResult[]> => {
   const chunks = generateChunks(value);
   const { embeddings } = await embedMany({
     model: embeddingModel,
     values: chunks,
   });
+
+  // If resourceId is provided, store embeddings in database
+  if (resourceId) {
+    const supabase = await createClient();
+    const embeddingsData = embeddings.map((e, i) => ({
+      id: require('nanoid').nanoid(),
+      resource_id: resourceId,
+      content: chunks[i],
+      embedding: e,
+    }));
+
+    const { error } = await supabase
+      .from('embeddings')
+      .insert(embeddingsData);
+
+    if (error) {
+      console.error('Error storing embeddings:', error);
+      throw error;
+    }
+  }
+
   return embeddings.map((e, i) => ({ content: chunks[i], embedding: e }));
 };
 
