@@ -33,6 +33,7 @@ import type {
     ReminderStatus,
 } from '@/lib/types/database.types';
 import { format } from 'date-fns';
+import { formatInTimeZone } from 'date-fns-tz';
 import { id as localeId } from 'date-fns/locale';
 import { AddMedicationDialog } from '@/components/medications/add-medication-dialog';
 
@@ -49,11 +50,32 @@ export default function RemindersPage() {
     const [activeTab, setActiveTab] = useState('overview');
 
     useEffect(() => {
-        fetchAllData();
+        initializePage();
     }, []);
 
-    const fetchAllData = async () => {
+    const initializePage = async () => {
         setLoading(true);
+        try {
+            // First, mark any missed reminders
+            console.log('🔍 Checking for missed reminders...');
+            await fetch('/api/reminders/mark-missed', { method: 'POST' })
+                .then(res => res.json())
+                .then(result => {
+                    if (result.data?.count > 0) {
+                        console.log(`⚠️ Marked ${result.data.count} reminders as missed`);
+                    }
+                });
+            
+            // Then fetch all data
+            await fetchAllData();
+        } catch (error) {
+            console.error('Failed to initialize page:', error);
+            toast.error('Gagal memuat data');
+            setLoading(false);
+        }
+    };
+
+    const fetchAllData = async () => {
         try {
             await Promise.all([
                 fetchReminders(),
@@ -62,7 +84,7 @@ export default function RemindersPage() {
             ]);
         } catch (error) {
             console.error('Failed to fetch data:', error);
-            toast.error('Gagal memuat data');
+            throw error;
         } finally {
             setLoading(false);
         }
@@ -70,10 +92,9 @@ export default function RemindersPage() {
 
     const fetchReminders = async () => {
         try {
-            console.log('📥 Fetching reminders...');
             const response = await fetch('/api/reminders?view=today');
             const result = await response.json();
-            console.log('📥 Reminders fetched:', result.data?.length || 0, 'items');
+            
             if (result.data) {
                 setReminders(result.data);
             }
@@ -320,9 +341,21 @@ export default function RemindersPage() {
                                     <div>
                                         <p className="text-sm text-muted-foreground">Reminder Hari Ini</p>
                                         <p className="text-2xl font-bold">{stats?.today_reminders || 0}</p>
-                                        <p className="text-xs text-green-600 mt-1">
-                                            {stats?.taken_today || 0} sudah diminum
-                                        </p>
+                                        <div className="text-xs mt-1 space-y-0.5">
+                                            <p className="text-green-600">
+                                                ✓ {stats?.taken_today || 0} diminum
+                                            </p>
+                                            {(stats?.skipped_today || 0) > 0 && (
+                                                <p className="text-orange-600">
+                                                    ⊗ {stats?.skipped_today || 0} dilewati
+                                                </p>
+                                            )}
+                                            {(stats?.missed_today || 0) > 0 && (
+                                                <p className="text-red-600">
+                                                    ✕ {stats?.missed_today || 0} terlewat
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                     <CalendarIcon className="h-8 w-8 text-green-500" />
                                 </div>
@@ -350,13 +383,27 @@ export default function RemindersPage() {
                             <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Terlewat</p>
-                                        <p className="text-2xl font-bold text-red-600">
-                                            {stats?.missed_today || 0}
+                                        <p className="text-sm text-muted-foreground">Status Hari Ini</p>
+                                        <div className="flex items-baseline gap-2 mt-1">
+                                            {(stats?.missed_today || 0) > 0 ? (
+                                                <p className="text-2xl font-bold text-red-600">
+                                                    {stats?.missed_today || 0} terlewat
+                                                </p>
+                                            ) : (stats?.skipped_today || 0) > 0 ? (
+                                                <p className="text-2xl font-bold text-orange-600">
+                                                    {stats?.skipped_today || 0} dilewati
+                                                </p>
+                                            ) : (
+                                                <p className="text-2xl font-bold text-green-600">
+                                                    Semua OK
+                                                </p>
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {stats?.pending_today || 0} pending
                                         </p>
-                                        <p className="text-xs text-muted-foreground mt-1">hari ini</p>
                                     </div>
-                                    <AlertCircle className="h-8 w-8 text-red-500" />
+                                    <AlertCircle className="h-8 w-8 text-orange-500" />
                                 </div>
                             </CardContent>
                         </Card>
@@ -664,7 +711,31 @@ function ReminderCard({
                                 <Package className="w-3 h-3" />
                                 {medication.dosage} {medication.dosage_unit}
                                 <Clock className="w-3 h-3 ml-2" />
-                                {format(new Date(reminder.reminder_time), 'HH:mm')}
+                                {(() => {
+                                    // WORKAROUND: DB stores WIB time as UTC (wrong offset)
+                                    // Example: User wants 19:49 WIB, but DB stores as 19:49 UTC
+                                    // Solution: Extract time from UTC string directly (ignore timezone conversion)
+                                    const timeStr = reminder.reminder_time;
+                                    
+                                    // If it's already a time string (HH:mm), use it directly
+                                    if (timeStr.match(/^\d{2}:\d{2}$/)) {
+                                        return `${timeStr} WIB`;
+                                    }
+                                    
+                                    // Extract HH:mm from ISO string directly (treat as WIB)
+                                    // Format: "2025-11-21T19:49:00+00:00" → extract "19:49"
+                                    const match = timeStr.match(/T(\d{2}):(\d{2})/);
+                                    if (match) {
+                                        return `${match[1]}:${match[2]} WIB`;
+                                    }
+                                    
+                                    // Fallback to formatInTimeZone
+                                    try {
+                                        return `${formatInTimeZone(timeStr, 'UTC', 'HH:mm')} WIB`;
+                                    } catch (e) {
+                                        return timeStr;
+                                    }
+                                })()}
                             </CardDescription>
                         </div>
                     </div>

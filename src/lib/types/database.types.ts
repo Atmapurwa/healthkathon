@@ -101,8 +101,15 @@ export interface UserMedicationStats {
   active_schedules: number;
   today_reminders: number;
   taken_today: number;
+  skipped_today: number;
   missed_today: number;
+  pending_today: number;
   adherence_rate_7days: number;
+  adherence_rate_30days: number;
+  total_taken: number;
+  total_skipped: number;
+  total_missed: number;
+  total_reminders: number;
 }
 
 // Form types
