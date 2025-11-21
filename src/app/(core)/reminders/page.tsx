@@ -1,212 +1,250 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Alert } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Switch } from '@/components/ui/switch';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-    DialogFooter,
-} from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Progress } from '@/components/ui/progress';
 import {
     Bell,
-    Plus,
-    Trash2,
+    Pill,
+    Clock,
+    TrendingUp,
     CheckCircle2,
     XCircle,
-    Clock,
-    Calendar as CalendarIcon,
-    Pill,
-    Edit,
     AlertCircle,
-    TrendingUp,
-    X,
+    Calendar as CalendarIcon,
+    Package,
+    Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-    type Reminder,
-    type ReminderLog,
-    generateDefaultTimes,
-    getRemindersForDate,
-    getUpcomingReminders,
-    getAdherenceStats,
-    updateMissedReminders,
-} from '@/lib/reminders-db';
+import type {
+    Reminder,
+    Medication,
+    UserMedicationStats,
+    MedicationAdherence,
+    ReminderStatus,
+} from '@/lib/types/database.types';
 import { format } from 'date-fns';
+import { id as localeId } from 'date-fns/locale';
+import { AddMedicationDialog } from '@/components/medications/add-medication-dialog';
 
-// Mock data for demonstration
-const MOCK_REMINDERS: Reminder[] = [
-    {
-        id: '1',
-        medicineName: 'Aspirin',
-        dosage: '100mg',
-        frequency: 'Once daily',
-        times: ['09:00'],
-        startDate: '2025-01-01',
-        notes: 'Take with food',
-        withFood: true,
-        active: true,
-    },
-    {
-        id: '2',
-        medicineName: 'Lisinopril',
-        dosage: '10mg',
-        frequency: 'Once daily',
-        times: ['20:00'],
-        startDate: '2025-01-15',
-        notes: 'For blood pressure',
-        withFood: false,
-        active: true,
-    },
-];
+interface ReminderWithMedication extends Reminder {
+    medication: Medication;
+}
 
 export default function RemindersPage() {
-    const [reminders, setReminders] = useState<Reminder[]>(MOCK_REMINDERS);
-    const [reminderLogs, setReminderLogs] = useState<ReminderLog[]>([]);
-    const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [reminders, setReminders] = useState<ReminderWithMedication[]>([]);
+    const [stats, setStats] = useState<UserMedicationStats | null>(null);
+    const [adherence, setAdherence] = useState<MedicationAdherence[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [addMedicationOpen, setAddMedicationOpen] = useState(false);
+    const [activeTab, setActiveTab] = useState('overview');
 
-    // Form states
-    const [formData, setFormData] = useState({
-        medicineName: '',
-        dosage: '',
-        frequency: '',
-        times: ['09:00'],
-        startDate: new Date(),
-        endDate: undefined as Date | undefined,
-        notes: '',
-        withFood: false,
-        daysOfWeek: [] as number[],
-    });
+    useEffect(() => {
+        fetchAllData();
+    }, []);
 
-    // Get reminders for selected date
-    const dailyReminders = useMemo(
-        () => getRemindersForDate(reminders, selectedDate),
-        [reminders, selectedDate]
-    );
-
-    // Get upcoming reminders
-    const upcomingReminders = useMemo(
-        () => getUpcomingReminders(reminders, reminderLogs),
-        [reminders, reminderLogs]
-    );
-
-    // Get adherence stats
-    const adherenceStats = useMemo(
-        () => getAdherenceStats(reminderLogs),
-        [reminderLogs]
-    );
-
-    const handleAddReminder = () => {
-        if (!formData.medicineName || !formData.dosage || !formData.frequency) {
-            toast.error('Please fill in all required fields');
-            return;
+    const fetchAllData = async () => {
+        setLoading(true);
+        try {
+            await Promise.all([
+                fetchReminders(),
+                fetchStats(),
+                fetchAdherence(),
+            ]);
+        } catch (error) {
+            console.error('Failed to fetch data:', error);
+            toast.error('Gagal memuat data');
+        } finally {
+            setLoading(false);
         }
+    };
 
-        if (formData.times.length === 0) {
-            toast.error('Please add at least one reminder time');
-            return;
+    const fetchReminders = async () => {
+        try {
+            console.log('📥 Fetching reminders...');
+            const response = await fetch('/api/reminders?view=today');
+            const result = await response.json();
+            console.log('📥 Reminders fetched:', result.data?.length || 0, 'items');
+            if (result.data) {
+                setReminders(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch reminders:', error);
         }
+    };
 
-        const newReminder: Reminder = {
-            id: Date.now().toString(),
-            medicineName: formData.medicineName,
-            dosage: formData.dosage,
-            frequency: formData.frequency,
-            times: formData.times,
-            startDate: formData.startDate.toISOString().split('T')[0],
-            endDate: formData.endDate?.toISOString().split('T')[0],
-            notes: formData.notes,
-            withFood: formData.withFood,
-            daysOfWeek: formData.daysOfWeek.length > 0 ? formData.daysOfWeek : undefined,
-            active: true,
+    const fetchStats = async () => {
+        try {
+            console.log('📊 Fetching stats...');
+            const response = await fetch('/api/statistics/user');
+            const result = await response.json();
+            console.log('📊 Stats fetched:', result.data);
+            if (result.data) {
+                setStats(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch stats:', error);
+        }
+    };
+
+    const fetchAdherence = async () => {
+        try {
+            console.log('📈 Fetching adherence...');
+            const response = await fetch('/api/statistics/adherence');
+            const result = await response.json();
+            console.log('📈 Adherence fetched:', result.data?.length || 0, 'items');
+            if (result.data) {
+                setAdherence(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch adherence:', error);
+        }
+    };
+
+    const handleMarkAsTaken = async (reminderId: string) => {
+        try {
+            console.log('🟢 Marking as taken:', reminderId);
+            
+            const response = await fetch(`/api/reminders/${reminderId}/taken`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ quantity: 1 }),
+            });
+
+            const result = await response.json();
+            console.log('🟢 Response:', result);
+            
+            if (result.error) {
+                throw new Error(result.error);
+            }
+
+            toast.success('✓ Obat ditandai sudah diminum');
+            
+            // Update local state immediately for instant UI feedback
+            setReminders(prev => prev.map(r => 
+                r.id === reminderId 
+                    ? { ...r, status: 'taken' as ReminderStatus, taken_at: new Date().toISOString(), taken_quantity: 1 }
+                    : r
+            ));
+            
+            // Then fetch fresh data
+            await fetchAllData();
+            console.log('✅ Data refreshed');
+        } catch (error: any) {
+            console.error('❌ Error:', error);
+            toast.error('Gagal: ' + error.message);
+        }
+    };
+
+    const handleMarkAsSkipped = async (reminderId: string) => {
+        const notes = prompt('Alasan skip (opsional):');
+
+        try {
+            console.log('🔵 Marking as skipped:', reminderId);
+            
+            const response = await fetch(`/api/reminders/${reminderId}/skipped`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notes }),
+            });
+
+            const result = await response.json();
+            console.log('🔵 Response:', result);
+            
+            if (result.error) {
+                throw new Error(result.error);
+            }
+
+            toast.success('Reminder dilewati');
+            
+            // Update local state immediately for instant UI feedback
+            setReminders(prev => prev.map(r => 
+                r.id === reminderId 
+                    ? { ...r, status: 'skipped' as ReminderStatus, notes }
+                    : r
+            ));
+            
+            // Then fetch fresh data
+            await fetchAllData();
+            console.log('✅ Data refreshed');
+        } catch (error: any) {
+            console.error('❌ Error:', error);
+            toast.error('Gagal: ' + error.message);
+        }
+    };
+
+    const getStatusBadge = (status: ReminderStatus) => {
+        const config: Record<ReminderStatus, { variant: any; label: string; icon: any }> = {
+            pending: { variant: 'default', label: 'Menunggu', icon: Clock },
+            sent: { variant: 'secondary', label: 'Dikirim', icon: Bell },
+            taken: { variant: 'default', label: 'Sudah Minum', icon: CheckCircle2 },
+            skipped: { variant: 'outline', label: 'Dilewati', icon: XCircle },
+            missed: { variant: 'destructive', label: 'Terlewat', icon: AlertCircle },
         };
 
-        setReminders([...reminders, newReminder]);
-        resetForm();
-        setIsAddDialogOpen(false);
-        toast.success('Reminder added successfully');
-    };
-
-    const resetForm = () => {
-        setFormData({
-            medicineName: '',
-            dosage: '',
-            frequency: '',
-            times: ['09:00'],
-            startDate: new Date(),
-            endDate: undefined,
-            notes: '',
-            withFood: false,
-            daysOfWeek: [],
-        });
-    };
-
-    const handleRemoveReminder = (id: string) => {
-        setReminders(reminders.filter((r) => r.id !== id));
-        toast.success('Reminder removed');
-    };
-
-    const handleToggleActive = (id: string) => {
-        setReminders(
-            reminders.map((r) =>
-                r.id === id ? { ...r, active: !r.active } : r
-            )
+        const { variant, label, icon: Icon } = config[status];
+        return (
+            <Badge variant={variant} className="flex items-center gap-1">
+                <Icon className="w-3 h-3" />
+                {label}
+            </Badge>
         );
     };
 
-    const handleAddTime = () => {
-        setFormData({
-            ...formData,
-            times: [...formData.times, '09:00'],
-        });
+    const getAdherenceColor = (rate: number) => {
+        if (rate >= 90) return 'text-green-600';
+        if (rate >= 70) return 'text-yellow-600';
+        return 'text-red-600';
     };
 
-    const handleRemoveTime = (index: number) => {
-        setFormData({
-            ...formData,
-            times: formData.times.filter((_, i) => i !== index),
-        });
+    const getAdherenceLabel = (rate: number) => {
+        if (rate >= 90) return 'Sangat Baik';
+        if (rate >= 70) return 'Cukup Baik';
+        if (rate >= 50) return 'Perlu Perhatian';
+        return 'Buruk';
     };
 
-    const handleTimeChange = (index: number, value: string) => {
-        const newTimes = [...formData.times];
-        newTimes[index] = value;
-        setFormData({ ...formData, times: newTimes });
-    };
+    const groupedReminders = reminders.reduce((acc, reminder) => {
+        if (!acc[reminder.status]) {
+            acc[reminder.status] = [];
+        }
+        acc[reminder.status].push(reminder);
+        return acc;
+    }, {} as Record<string, ReminderWithMedication[]>);
 
-    const handleFrequencyChange = (frequency: string) => {
-        const defaultTimes = generateDefaultTimes(frequency);
-        setFormData({
-            ...formData,
-            frequency,
-            times: defaultTimes,
-        });
-    };
-
-    const toggleDayOfWeek = (day: number) => {
-        const daysOfWeek = formData.daysOfWeek.includes(day)
-            ? formData.daysOfWeek.filter((d) => d !== day)
-            : [...formData.daysOfWeek, day].sort();
-        setFormData({ ...formData, daysOfWeek });
-    };
-
-    const daysOfWeekNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    if (loading) {
+        return (
+            <section className="h-full flex flex-col mx-auto w-full overflow-hidden">
+                <header className="flex h-16 shrink-0 items-center gap-2 justify-between px-4 relative border-b">
+                    <div className="flex items-center gap-2">
+                        <SidebarTrigger className="-ml-1" />
+                        <Separator orientation="vertical" className="mr-2 h-4" />
+                        <Skeleton className="h-6 w-48" />
+                    </div>
+                </header>
+                <div className="flex-1 overflow-y-auto p-6">
+                    <div className="max-w-6xl mx-auto space-y-6">
+                        <Skeleton className="h-20 w-full" />
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            {[1, 2, 3, 4].map((i) => (
+                                <Skeleton key={i} className="h-24" />
+                            ))}
+                        </div>
+                        <Skeleton className="h-96 w-full" />
+                    </div>
+                </div>
+            </section>
+        );
+    }
 
     return (
         <section className="h-full flex flex-col mx-auto w-full overflow-hidden">
@@ -217,6 +255,18 @@ export default function RemindersPage() {
                     <Separator orientation="vertical" className="mr-2 h-4" />
                     <h3 className="font-bold text-xl">Medication Reminders</h3>
                 </div>
+                <div className="flex gap-2">
+                    <Link href="/medications">
+                        <Button variant="outline" size="sm">
+                            <Settings className="w-4 h-4 mr-2" />
+                            Kelola Obat & Jadwal
+                        </Button>
+                    </Link>
+                    <Button onClick={() => setAddMedicationOpen(true)} size="sm">
+                        <Pill className="w-4 h-4 mr-2" />
+                        Tambah Obat
+                    </Button>
+                </div>
             </header>
 
             {/* Main Content */}
@@ -225,12 +275,26 @@ export default function RemindersPage() {
                     {/* Info Banner */}
                     <Alert className="bg-blue-50 border-blue-200">
                         <Bell className="h-4 w-4 text-blue-600" />
-                        <div className="ml-2">
-                            <h4 className="font-semibold text-blue-900">Medication Reminders</h4>
-                            <p className="text-sm text-blue-800 mt-1">
-                                Set up reminders to help you take your medications on time. Never miss a dose again!
-                            </p>
-                        </div>
+                        <AlertDescription className="ml-2">
+                            <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                    <h4 className="font-semibold text-blue-900 mb-1">
+                                        {format(new Date(), 'EEEE, dd MMMM yyyy', { locale: localeId })}
+                                    </h4>
+                                    <p className="text-sm text-blue-800">
+                                        Jangan lupa minum obat sesuai jadwal untuk kesehatan yang optimal!
+                                    </p>
+                                </div>
+                                {stats && stats.total_medications > 0 && stats.active_schedules === 0 && (
+                                    <Link href="/medications">
+                                        <Button size="sm" variant="outline" className="ml-4 bg-white">
+                                            <Settings className="w-4 h-4 mr-2" />
+                                            Atur Jadwal
+                                        </Button>
+                                    </Link>
+                                )}
+                            </div>
+                        </AlertDescription>
                     </Alert>
 
                     {/* Stats Cards */}
@@ -239,571 +303,428 @@ export default function RemindersPage() {
                             <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Active Reminders</p>
-                                        <p className="text-2xl font-bold">
-                                            {reminders.filter((r) => r.active).length}
+                                        <p className="text-sm text-muted-foreground">Total Obat</p>
+                                        <p className="text-2xl font-bold">{stats?.total_medications || 0}</p>
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {stats?.active_schedules || 0} jadwal aktif
                                         </p>
                                     </div>
-                                    <Bell className="h-8 w-8 text-blue-500" />
+                                    <Pill className="h-8 w-8 text-blue-500" />
                                 </div>
                             </CardContent>
                         </Card>
+
                         <Card>
                             <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Today's Doses</p>
-                                        <p className="text-2xl font-bold">
-                                            {dailyReminders.reduce((acc, r) => acc + r.times.length, 0)}
+                                        <p className="text-sm text-muted-foreground">Reminder Hari Ini</p>
+                                        <p className="text-2xl font-bold">{stats?.today_reminders || 0}</p>
+                                        <p className="text-xs text-green-600 mt-1">
+                                            {stats?.taken_today || 0} sudah diminum
                                         </p>
                                     </div>
-                                    <Pill className="h-8 w-8 text-green-500" />
+                                    <CalendarIcon className="h-8 w-8 text-green-500" />
                                 </div>
                             </CardContent>
                         </Card>
+
                         <Card>
                             <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Adherence Rate</p>
-                                        <p className="text-2xl font-bold">
-                                            {adherenceStats.adherenceRate.toFixed(0)}%
+                                        <p className="text-sm text-muted-foreground">Kepatuhan 7 Hari</p>
+                                        <p className={`text-2xl font-bold ${getAdherenceColor(stats?.adherence_rate_7days || 0)}`}>
+                                            {stats?.adherence_rate_7days.toFixed(0) || 0}%
+                                        </p>
+                                        <p className={`text-xs mt-1 ${getAdherenceColor(stats?.adherence_rate_7days || 0)}`}>
+                                            {getAdherenceLabel(stats?.adherence_rate_7days || 0)}
                                         </p>
                                     </div>
                                     <TrendingUp className="h-8 w-8 text-purple-500" />
                                 </div>
                             </CardContent>
                         </Card>
+
                         <Card>
                             <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Upcoming</p>
-                                        <p className="text-2xl font-bold">{upcomingReminders.length}</p>
+                                        <p className="text-sm text-muted-foreground">Terlewat</p>
+                                        <p className="text-2xl font-bold text-red-600">
+                                            {stats?.missed_today || 0}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground mt-1">hari ini</p>
                                     </div>
-                                    <Clock className="h-8 w-8 text-orange-500" />
+                                    <AlertCircle className="h-8 w-8 text-red-500" />
                                 </div>
                             </CardContent>
                         </Card>
                     </div>
 
-                    <Tabs defaultValue="calendar" className="w-full">
+                    {/* Tabs */}
+                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                         <TabsList className="grid w-full grid-cols-3">
-                            <TabsTrigger value="calendar">Calendar View</TabsTrigger>
-                            <TabsTrigger value="reminders">All Reminders</TabsTrigger>
-                            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+                            <TabsTrigger value="overview">Ringkasan</TabsTrigger>
+                            <TabsTrigger value="reminders">
+                                Reminder Hari Ini ({reminders.length})
+                            </TabsTrigger>
+                            <TabsTrigger value="adherence">Statistik</TabsTrigger>
                         </TabsList>
 
-                        {/* Calendar View Tab */}
-                        <TabsContent value="calendar" className="space-y-4">
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {/* Calendar */}
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle className="flex items-center gap-2">
-                                            <CalendarIcon className="w-5 h-5" />
-                                            Select Date
-                                        </CardTitle>
-                                        <CardDescription>
-                                            Choose a date to view scheduled medications
-                                        </CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="flex justify-center">
-                                        <Calendar
-                                            mode="single"
-                                            selected={selectedDate}
-                                            onSelect={(date) => date && setSelectedDate(date)}
-                                            className="rounded-md border"
-                                        />
-                                    </CardContent>
-                                </Card>
-
-                                {/* Daily Schedule */}
-                                <Card>
-                                    <CardHeader>
-                                        <div className="flex justify-between items-center">
-                                            <div>
-                                                <CardTitle className="flex items-center gap-2">
-                                                    <Clock className="w-5 h-5" />
-                                                    Schedule for {format(selectedDate, 'MMM dd, yyyy')}
-                                                </CardTitle>
-                                                <CardDescription>
-                                                    Medications scheduled for this day
-                                                </CardDescription>
-                                            </div>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <ScrollArea className="h-[400px]">
-                                            {dailyReminders.length === 0 ? (
-                                                <div className="text-center py-12">
-                                                    <Pill className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                                                    <h3 className="text-lg font-semibold mb-2">
-                                                        No Medications Scheduled
-                                                    </h3>
-                                                    <p className="text-muted-foreground mb-4">
-                                                        No reminders scheduled for this date.
-                                                    </p>
-                                                </div>
-                                            ) : (
-                                                <div className="space-y-3">
-                                                    {dailyReminders.map((reminder) => (
-                                                        <Card key={reminder.id} className="border-2">
-                                                            <CardContent className="p-4">
-                                                                <div className="space-y-2">
-                                                                    <div className="flex justify-between items-start">
-                                                                        <div>
-                                                                            <h4 className="font-semibold text-lg">
-                                                                                {reminder.medicineName}
-                                                                            </h4>
-                                                                            <p className="text-sm text-muted-foreground">
-                                                                                {reminder.dosage}
-                                                                            </p>
-                                                                        </div>
-                                                                        <Badge
-                                                                            variant={
-                                                                                reminder.active
-                                                                                    ? 'default'
-                                                                                    : 'secondary'
-                                                                            }
-                                                                        >
-                                                                            {reminder.active ? 'Active' : 'Inactive'}
-                                                                        </Badge>
-                                                                    </div>
-                                                                    <div className="flex flex-wrap gap-2">
-                                                                        {reminder.times.map((time, idx) => (
-                                                                            <Badge
-                                                                                key={idx}
-                                                                                variant="outline"
-                                                                                className="text-sm"
-                                                                            >
-                                                                                <Clock className="w-3 h-3 mr-1" />
-                                                                                {time}
-                                                                            </Badge>
-                                                                        ))}
-                                                                    </div>
-                                                                    {reminder.withFood && (
-                                                                        <Badge variant="secondary" className="text-xs">
-                                                                            Take with food
-                                                                        </Badge>
-                                                                    )}
-                                                                    {reminder.notes && (
-                                                                        <p className="text-sm text-muted-foreground italic">
-                                                                            {reminder.notes}
-                                                                        </p>
-                                                                    )}
-                                                                </div>
-                                                            </CardContent>
-                                                        </Card>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </ScrollArea>
-                                    </CardContent>
-                                </Card>
-                            </div>
-                        </TabsContent>
-
-                        {/* All Reminders Tab */}
-                        <TabsContent value="reminders" className="space-y-4">
+                        {/* Overview Tab */}
+                        <TabsContent value="overview" className="space-y-4">
+                            {/* Adherence Overview */}
                             <Card>
                                 <CardHeader>
-                                    <div className="flex justify-between items-center">
-                                        <div>
-                                            <CardTitle className="flex items-center gap-2">
-                                                <Bell className="w-5 h-5" />
-                                                All Medication Reminders
-                                            </CardTitle>
-                                            <CardDescription>
-                                                Manage all your medication reminders
-                                            </CardDescription>
-                                        </div>
-                                        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                                            <DialogTrigger asChild>
-                                                <Button>
-                                                    <Plus className="w-4 h-4 mr-2" />
-                                                    Add Reminder
-                                                </Button>
-                                            </DialogTrigger>
-                                            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                                                <DialogHeader>
-                                                    <DialogTitle>Add New Medication Reminder</DialogTitle>
-                                                    <DialogDescription>
-                                                        Set up a reminder to help you take your medication on time.
-                                                    </DialogDescription>
-                                                </DialogHeader>
-                                                <div className="space-y-4 py-4">
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="space-y-2">
-                                                            <Label htmlFor="medicine-name">Medicine Name *</Label>
-                                                            <Input
-                                                                id="medicine-name"
-                                                                placeholder="e.g., Aspirin"
-                                                                value={formData.medicineName}
-                                                                onChange={(e) =>
-                                                                    setFormData({
-                                                                        ...formData,
-                                                                        medicineName: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
-                                                        </div>
-                                                        <div className="space-y-2">
-                                                            <Label htmlFor="dosage">Dosage *</Label>
-                                                            <Input
-                                                                id="dosage"
-                                                                placeholder="e.g., 100mg"
-                                                                value={formData.dosage}
-                                                                onChange={(e) =>
-                                                                    setFormData({
-                                                                        ...formData,
-                                                                        dosage: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="space-y-2">
-                                                        <Label htmlFor="frequency">Frequency *</Label>
-                                                        <Input
-                                                            id="frequency"
-                                                            placeholder="e.g., Once daily, Twice daily"
-                                                            value={formData.frequency}
-                                                            onChange={(e) => handleFrequencyChange(e.target.value)}
-                                                        />
-                                                    </div>
-
-                                                    <div className="space-y-2">
-                                                        <Label>Reminder Times *</Label>
-                                                        <div className="space-y-2">
-                                                            {formData.times.map((time, index) => (
-                                                                <div key={index} className="flex gap-2">
-                                                                    <Input
-                                                                        type="time"
-                                                                        value={time}
-                                                                        onChange={(e) =>
-                                                                            handleTimeChange(index, e.target.value)
-                                                                        }
-                                                                    />
-                                                                    {formData.times.length > 1 && (
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="icon"
-                                                                            onClick={() => handleRemoveTime(index)}
-                                                                        >
-                                                                            <X className="w-4 h-4" />
-                                                                        </Button>
-                                                                    )}
-                                                                </div>
-                                                            ))}
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={handleAddTime}
-                                                                className="w-full"
-                                                            >
-                                                                <Plus className="w-4 h-4 mr-2" />
-                                                                Add Time
-                                                            </Button>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="grid grid-cols-2 gap-4">
-                                                        <div className="space-y-2">
-                                                            <Label>Start Date *</Label>
-                                                            <Popover>
-                                                                <PopoverTrigger asChild>
-                                                                    <Button
-                                                                        variant="outline"
-                                                                        className="w-full justify-start text-left font-normal"
-                                                                    >
-                                                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                                                        {format(formData.startDate, 'PPP')}
-                                                                    </Button>
-                                                                </PopoverTrigger>
-                                                                <PopoverContent className="w-auto p-0">
-                                                                    <Calendar
-                                                                        mode="single"
-                                                                        selected={formData.startDate}
-                                                                        onSelect={(date) =>
-                                                                            date &&
-                                                                            setFormData({ ...formData, startDate: date })
-                                                                        }
-                                                                    />
-                                                                </PopoverContent>
-                                                            </Popover>
-                                                        </div>
-                                                        <div className="space-y-2">
-                                                            <Label>End Date (Optional)</Label>
-                                                            <Popover>
-                                                                <PopoverTrigger asChild>
-                                                                    <Button
-                                                                        variant="outline"
-                                                                        className="w-full justify-start text-left font-normal"
-                                                                    >
-                                                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                                                        {formData.endDate
-                                                                            ? format(formData.endDate, 'PPP')
-                                                                            : 'No end date'}
-                                                                    </Button>
-                                                                </PopoverTrigger>
-                                                                <PopoverContent className="w-auto p-0">
-                                                                    <Calendar
-                                                                        mode="single"
-                                                                        selected={formData.endDate}
-                                                                        onSelect={(date) =>
-                                                                            setFormData({ ...formData, endDate: date })
-                                                                        }
-                                                                    />
-                                                                </PopoverContent>
-                                                            </Popover>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="space-y-2">
-                                                        <Label>Specific Days (Optional)</Label>
-                                                        <div className="flex gap-2">
-                                                            {daysOfWeekNames.map((day, index) => (
-                                                                <Button
-                                                                    key={index}
-                                                                    variant={
-                                                                        formData.daysOfWeek.includes(index)
-                                                                            ? 'default'
-                                                                            : 'outline'
-                                                                    }
-                                                                    size="sm"
-                                                                    onClick={() => toggleDayOfWeek(index)}
-                                                                    className="flex-1"
-                                                                >
-                                                                    {day}
-                                                                </Button>
-                                                            ))}
-                                                        </div>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            Leave empty for daily reminders
-                                                        </p>
-                                                    </div>
-
-                                                    <div className="flex items-center space-x-2">
-                                                        <Switch
-                                                            id="with-food"
-                                                            checked={formData.withFood}
-                                                            onCheckedChange={(checked) =>
-                                                                setFormData({ ...formData, withFood: checked })
-                                                            }
-                                                        />
-                                                        <Label htmlFor="with-food">Take with food</Label>
-                                                    </div>
-
-                                                    <div className="space-y-2">
-                                                        <Label htmlFor="notes">Notes (Optional)</Label>
-                                                        <Input
-                                                            id="notes"
-                                                            placeholder="e.g., Take after breakfast"
-                                                            value={formData.notes}
-                                                            onChange={(e) =>
-                                                                setFormData({ ...formData, notes: e.target.value })
-                                                            }
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <DialogFooter>
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            setIsAddDialogOpen(false);
-                                                            resetForm();
-                                                        }}
-                                                    >
-                                                        Cancel
-                                                    </Button>
-                                                    <Button onClick={handleAddReminder}>Add Reminder</Button>
-                                                </DialogFooter>
-                                            </DialogContent>
-                                        </Dialog>
-                                    </div>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <TrendingUp className="w-5 h-5" />
+                                        Tingkat Kepatuhan (7 Hari Terakhir)
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Persentase reminder yang berhasil diselesaikan
+                                    </CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <ScrollArea className="h-[500px] pr-4">
-                                        {reminders.length === 0 ? (
-                                            <div className="text-center py-12">
-                                                <Bell className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                                                <h3 className="text-lg font-semibold mb-2">No Reminders Yet</h3>
-                                                <p className="text-muted-foreground mb-4">
-                                                    Start by adding your first medication reminder.
-                                                </p>
-                                                <Button onClick={() => setIsAddDialogOpen(true)}>
-                                                    <Plus className="w-4 h-4 mr-2" />
-                                                    Add Your First Reminder
-                                                </Button>
+                                    <div className="space-y-4">
+                                        <div>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className={`text-4xl font-bold ${getAdherenceColor(stats?.adherence_rate_7days || 0)}`}>
+                                                    {stats?.adherence_rate_7days.toFixed(1) || 0}%
+                                                </span>
+                                                <span className={`text-sm font-medium ${getAdherenceColor(stats?.adherence_rate_7days || 0)}`}>
+                                                    {getAdherenceLabel(stats?.adherence_rate_7days || 0)}
+                                                </span>
                                             </div>
-                                        ) : (
-                                            <div className="space-y-3">
-                                                {reminders.map((reminder) => (
-                                                    <Card key={reminder.id} className="border-2">
-                                                        <CardContent className="p-4">
-                                                            <div className="flex justify-between items-start mb-3">
-                                                                <div className="flex-1">
-                                                                    <div className="flex items-center gap-2 mb-1">
-                                                                        <h4 className="font-semibold text-lg">
-                                                                            {reminder.medicineName}
-                                                                        </h4>
-                                                                        <Badge
-                                                                            variant={
-                                                                                reminder.active ? 'default' : 'secondary'
-                                                                            }
-                                                                        >
-                                                                            {reminder.active ? 'Active' : 'Inactive'}
-                                                                        </Badge>
-                                                                    </div>
-                                                                    <p className="text-sm text-muted-foreground">
-                                                                        {reminder.dosage} - {reminder.frequency}
-                                                                    </p>
-                                                                </div>
-                                                                <div className="flex gap-2">
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => handleToggleActive(reminder.id)}
-                                                                    >
-                                                                        {reminder.active ? (
-                                                                            <XCircle className="w-4 h-4" />
-                                                                        ) : (
-                                                                            <CheckCircle2 className="w-4 h-4" />
-                                                                        )}
-                                                                    </Button>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="sm"
-                                                                        onClick={() => handleRemoveReminder(reminder.id)}
-                                                                        className="text-destructive hover:text-destructive"
-                                                                    >
-                                                                        <Trash2 className="w-4 h-4" />
-                                                                    </Button>
-                                                                </div>
-                                                            </div>
+                                            <Progress value={stats?.adherence_rate_7days || 0} className="h-3" />
+                                        </div>
 
-                                                            <div className="space-y-2">
-                                                                <div className="flex flex-wrap gap-2">
-                                                                    {reminder.times.map((time, idx) => (
-                                                                        <Badge
-                                                                            key={idx}
-                                                                            variant="outline"
-                                                                            className="text-sm"
-                                                                        >
-                                                                            <Clock className="w-3 h-3 mr-1" />
-                                                                            {time}
-                                                                        </Badge>
-                                                                    ))}
-                                                                </div>
-
-                                                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                                    <CalendarIcon className="w-4 h-4" />
-                                                                    <span>
-                                                                        From {reminder.startDate}
-                                                                        {reminder.endDate && ` to ${reminder.endDate}`}
-                                                                    </span>
-                                                                </div>
-
-                                                                {reminder.daysOfWeek && reminder.daysOfWeek.length > 0 && (
-                                                                    <div className="flex gap-1">
-                                                                        {reminder.daysOfWeek.map((day) => (
-                                                                            <Badge key={day} variant="secondary" className="text-xs">
-                                                                                {daysOfWeekNames[day]}
-                                                                            </Badge>
-                                                                        ))}
-                                                                    </div>
-                                                                )}
-
-                                                                {reminder.withFood && (
-                                                                    <Badge variant="secondary" className="text-xs">
-                                                                        Take with food
-                                                                    </Badge>
-                                                                )}
-
-                                                                {reminder.notes && (
-                                                                    <p className="text-sm text-muted-foreground italic mt-2">
-                                                                        {reminder.notes}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </CardContent>
-                                                    </Card>
-                                                ))}
+                                        <div className="grid grid-cols-3 gap-4 pt-4 border-t">
+                                            <div className="text-center">
+                                                <CheckCircle2 className={`w-8 h-8 mx-auto mb-2 ${(stats?.adherence_rate_7days || 0) >= 90 ? 'text-green-600' : 'text-gray-300'}`} />
+                                                <p className="text-xs text-muted-foreground">≥ 90% Excellent</p>
                                             </div>
-                                        )}
-                                    </ScrollArea>
+                                            <div className="text-center">
+                                                <AlertCircle className={`w-8 h-8 mx-auto mb-2 ${(stats?.adherence_rate_7days || 0) >= 70 && (stats?.adherence_rate_7days || 0) < 90 ? 'text-yellow-600' : 'text-gray-300'}`} />
+                                                <p className="text-xs text-muted-foreground">70-89% Good</p>
+                                            </div>
+                                            <div className="text-center">
+                                                <XCircle className={`w-8 h-8 mx-auto mb-2 ${(stats?.adherence_rate_7days || 0) < 70 ? 'text-red-600' : 'text-gray-300'}`} />
+                                                <p className="text-xs text-muted-foreground">&lt; 70% Need Attention</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </CardContent>
                             </Card>
-                        </TabsContent>
 
-                        {/* Upcoming Tab */}
-                        <TabsContent value="upcoming" className="space-y-4">
+                            {/* Upcoming Reminders */}
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Clock className="w-5 h-5" />
-                                        Upcoming Reminders (Next 24 Hours)
+                                        Reminder Menunggu
                                     </CardTitle>
+                                    <CardDescription>Obat yang perlu diminum hari ini</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    {groupedReminders.pending?.length ? (
+                                        <ScrollArea className="h-[400px]">
+                                            <div className="space-y-3">
+                                                {groupedReminders.pending.map((reminder) => (
+                                                    <ReminderCard
+                                                        key={reminder.id}
+                                                        reminder={reminder}
+                                                        onMarkAsTaken={handleMarkAsTaken}
+                                                        onMarkAsSkipped={handleMarkAsSkipped}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </ScrollArea>
+                                    ) : (
+                                        <div className="text-center py-8">
+                                            <CheckCircle2 className="w-12 h-12 mx-auto text-green-500 mb-2" />
+                                            <p className="text-sm text-muted-foreground">
+                                                Semua reminder hari ini sudah selesai! 🎉
+                                            </p>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+
+                        {/* Reminders Tab */}
+                        <TabsContent value="reminders" className="space-y-4">
+                            {reminders.length === 0 ? (
+                                <Card>
+                                    <CardContent className="py-10 text-center">
+                                        <Pill className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+                                        <p className="text-lg font-medium">Belum ada reminder untuk hari ini</p>
+                                        <p className="text-sm text-muted-foreground mt-2 mb-4">
+                                            Tambahkan obat dan atur jadwalnya untuk memulai.
+                                        </p>
+                                        <div className="flex gap-2 justify-center">
+                                            <Button onClick={() => setAddMedicationOpen(true)}>
+                                                <Pill className="w-4 h-4 mr-2" />
+                                                Tambah Obat
+                                            </Button>
+                                            <Link href="/medications">
+                                                <Button variant="outline">
+                                                    <Settings className="w-4 h-4 mr-2" />
+                                                    Atur Jadwal
+                                                </Button>
+                                            </Link>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ) : (
+                                <>
+                                    <Tabs defaultValue="all" className="w-full">
+                                        <TabsList>
+                                            <TabsTrigger value="all">Semua ({reminders.length})</TabsTrigger>
+                                            <TabsTrigger value="pending">
+                                                Menunggu ({groupedReminders.pending?.length || 0})
+                                            </TabsTrigger>
+                                            <TabsTrigger value="taken">
+                                                Sudah Diminum ({groupedReminders.taken?.length || 0})
+                                            </TabsTrigger>
+                                        </TabsList>
+
+                                        <TabsContent value="all" className="space-y-4 mt-4">
+                                            {reminders.map((reminder) => (
+                                                <ReminderCard
+                                                    key={reminder.id}
+                                                    reminder={reminder}
+                                                    onMarkAsTaken={handleMarkAsTaken}
+                                                    onMarkAsSkipped={handleMarkAsSkipped}
+                                                />
+                                            ))}
+                                        </TabsContent>
+
+                                        <TabsContent value="pending" className="space-y-4 mt-4">
+                                            {groupedReminders.pending?.map((reminder) => (
+                                                <ReminderCard
+                                                    key={reminder.id}
+                                                    reminder={reminder}
+                                                    onMarkAsTaken={handleMarkAsTaken}
+                                                    onMarkAsSkipped={handleMarkAsSkipped}
+                                                />
+                                            )) || (
+                                                <p className="text-center text-muted-foreground py-8">
+                                                    Tidak ada reminder menunggu
+                                                </p>
+                                            )}
+                                        </TabsContent>
+
+                                        <TabsContent value="taken" className="space-y-4 mt-4">
+                                            {groupedReminders.taken?.map((reminder) => (
+                                                <ReminderCard
+                                                    key={reminder.id}
+                                                    reminder={reminder}
+                                                    onMarkAsTaken={handleMarkAsTaken}
+                                                    onMarkAsSkipped={handleMarkAsSkipped}
+                                                />
+                                            )) || (
+                                                <p className="text-center text-muted-foreground py-8">
+                                                    Belum ada obat yang diminum
+                                                </p>
+                                            )}
+                                        </TabsContent>
+                                    </Tabs>
+                                </>
+                            )}
+                        </TabsContent>
+
+                        {/* Adherence Tab */}
+                        <TabsContent value="adherence" className="space-y-4">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Kepatuhan Per Obat (30 Hari Terakhir)</CardTitle>
                                     <CardDescription>
-                                        Medications you need to take in the next 24 hours
+                                        Rincian tingkat kepatuhan untuk setiap obat
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <ScrollArea className="h-[500px]">
-                                        {upcomingReminders.length === 0 ? (
-                                            <div className="text-center py-12">
-                                                <Clock className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                                                <h3 className="text-lg font-semibold mb-2">
-                                                    No Upcoming Reminders
-                                                </h3>
-                                                <p className="text-muted-foreground">
-                                                    You're all caught up for the next 24 hours!
-                                                </p>
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-3">
-                                                {upcomingReminders.map(({ reminder, log }) => (
-                                                    <Card key={log.id} className="border-2">
-                                                        <CardContent className="p-4">
-                                                            <div className="flex justify-between items-start">
-                                                                <div className="flex-1">
-                                                                    <h4 className="font-semibold text-lg mb-1">
-                                                                        {reminder.medicineName}
-                                                                    </h4>
-                                                                    <p className="text-sm text-muted-foreground mb-2">
-                                                                        {reminder.dosage}
-                                                                    </p>
-                                                                    <div className="flex items-center gap-2 text-sm">
-                                                                        <Clock className="w-4 h-4 text-blue-500" />
-                                                                        <span className="font-medium">
-                                                                            {format(
-                                                                                new Date(log.scheduledDateTime),
-                                                                                'MMM dd, yyyy - hh:mm a'
-                                                                            )}
-                                                                        </span>
-                                                                    </div>
-                                                                    {reminder.withFood && (
-                                                                        <Badge variant="secondary" className="text-xs mt-2">
-                                                                            Take with food
-                                                                        </Badge>
-                                                                    )}
-                                                                </div>
-                                                                <Badge variant="outline">Pending</Badge>
-                                                            </div>
-                                                        </CardContent>
-                                                    </Card>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </ScrollArea>
+                                    {adherence.length === 0 ? (
+                                        <div className="text-center py-8">
+                                            <Package className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
+                                            <p className="text-sm text-muted-foreground">
+                                                Belum ada data kepatuhan. Mulai minum obat sesuai jadwal untuk melihat
+                                                statistik.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-6">
+                                            {adherence.map((med) => (
+                                                <div key={med.medication_id} className="space-y-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex-1">
+                                                            <p className="font-medium text-lg">{med.medication_name}</p>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                <span className="text-green-600">{med.times_taken} diminum</span>
+                                                                {' • '}
+                                                                <span className="text-red-600">{med.times_missed} terlewat</span>
+                                                                {' • '}
+                                                                <span className="text-gray-600">{med.times_skipped} dilewati</span>
+                                                            </p>
+                                                        </div>
+                                                        <span
+                                                            className={`text-2xl font-bold ${getAdherenceColor(
+                                                                med.adherence_percentage
+                                                            )}`}
+                                                        >
+                                                            {med.adherence_percentage.toFixed(1)}%
+                                                        </span>
+                                                    </div>
+                                                    <Progress value={med.adherence_percentage} className="h-2" />
+                                                    {med.adherence_percentage < 70 && (
+                                                        <p className="text-xs text-red-600 flex items-center gap-1">
+                                                            <AlertCircle className="w-3 h-3" />
+                                                            Perlu perhatian - tingkat kepatuhan rendah
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+
+                            {/* Tips Card */}
+                            <Card className="bg-blue-50 border-blue-200">
+                                <CardHeader>
+                                    <CardTitle className="text-blue-900 flex items-center gap-2">
+                                        <Bell className="w-5 h-5" />
+                                        💡 Tips Meningkatkan Kepatuhan
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-2 text-sm text-blue-900">
+                                    <p>✓ Aktifkan notifikasi untuk reminder tepat waktu</p>
+                                    <p>✓ Simpan obat di tempat yang mudah terlihat</p>
+                                    <p>✓ Gunakan pill organizer untuk organisasi yang lebih baik</p>
+                                    <p>✓ Catat alasan jika melewatkan obat untuk evaluasi dengan dokter</p>
+                                    <p>✓ Pastikan stok obat selalu tersedia</p>
+                                    <p>✓ Set alarm di HP sebagai backup reminder</p>
                                 </CardContent>
                             </Card>
                         </TabsContent>
                     </Tabs>
                 </div>
             </div>
+
+            <AddMedicationDialog
+                open={addMedicationOpen}
+                onOpenChange={setAddMedicationOpen}
+                onSuccess={fetchAllData}
+            />
         </section>
+    );
+}
+
+// Reminder Card Component
+function ReminderCard({
+    reminder,
+    onMarkAsTaken,
+    onMarkAsSkipped,
+}: {
+    reminder: ReminderWithMedication;
+    onMarkAsTaken: (id: string) => void;
+    onMarkAsSkipped: (id: string) => void;
+}) {
+    const medication = reminder.medication;
+    const isPending = reminder.status === 'pending';
+    const isTaken = reminder.status === 'taken';
+
+    const getStatusBadge = (status: ReminderStatus) => {
+        const config: Record<ReminderStatus, { variant: any; label: string }> = {
+            pending: { variant: 'default', label: 'Menunggu' },
+            sent: { variant: 'secondary', label: 'Dikirim' },
+            taken: { variant: 'default', label: 'Sudah Minum' },
+            skipped: { variant: 'outline', label: 'Dilewati' },
+            missed: { variant: 'destructive', label: 'Terlewat' },
+        };
+
+        const { variant, label } = config[status];
+        return <Badge variant={variant}>{label}</Badge>;
+    };
+
+    return (
+        <Card className="transition-all hover:shadow-md">
+            <CardHeader className="pb-3">
+                <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                        <div
+                            className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg"
+                            style={{ backgroundColor: medication.color || '#4ECDC4' }}
+                        >
+                            {medication.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                            <CardTitle className="text-lg">{medication.name}</CardTitle>
+                            <CardDescription className="flex items-center gap-2">
+                                <Package className="w-3 h-3" />
+                                {medication.dosage} {medication.dosage_unit}
+                                <Clock className="w-3 h-3 ml-2" />
+                                {format(new Date(reminder.reminder_time), 'HH:mm')}
+                            </CardDescription>
+                        </div>
+                    </div>
+                    {getStatusBadge(reminder.status)}
+                </div>
+            </CardHeader>
+
+            <CardContent className="space-y-3">
+                {medication.instructions && (
+                    <p className="text-sm text-muted-foreground flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                        {medication.instructions}
+                    </p>
+                )}
+
+                {isTaken && reminder.taken_at && (
+                    <div className="p-3 bg-green-50 rounded-lg">
+                        <p className="text-sm text-green-700 flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Diminum pada {format(new Date(reminder.taken_at), 'HH:mm')}
+                        </p>
+                    </div>
+                )}
+
+                {reminder.status === 'skipped' && reminder.notes && (
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                        <p className="text-sm text-gray-700 flex items-start gap-2">
+                            <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                            {reminder.notes}
+                        </p>
+                    </div>
+                )}
+
+                {reminder.status === 'missed' && (
+                    <div className="p-3 bg-red-50 rounded-lg">
+                        <p className="text-sm text-red-700 flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4" />
+                            Reminder terlewat
+                        </p>
+                    </div>
+                )}
+
+                {isPending && (
+                    <div className="flex gap-2 pt-2">
+                        <Button onClick={() => onMarkAsTaken(reminder.id)} className="flex-1" size="sm">
+                            <CheckCircle2 className="w-4 h-4 mr-2" />
+                            Sudah Minum
+                        </Button>
+                        <Button
+                            onClick={() => onMarkAsSkipped(reminder.id)}
+                            variant="outline"
+                            className="flex-1"
+                            size="sm"
+                        >
+                            <XCircle className="w-4 h-4 mr-2" />
+                            Lewati
+                        </Button>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
     );
 }
