@@ -49,11 +49,33 @@ export default function Chat() {
 								<MessageContent>
 									{message.parts.map((part, i) => {
 										switch (part.type) {
-											case 'text': // we don't use any reasoning or tool calls in this example
+											case 'text':
 												return (
 													<MessageResponse key={`${message.id}-${i}`}>
 														{part.text}
 													</MessageResponse>
+												);
+											case 'tool-addResource':
+											case 'tool-getInformation':
+												return (
+													<div key={`${message.id}-${i}`} className="my-2 p-3 bg-muted rounded-md">
+														<p className="text-sm font-medium mb-2">
+															{part.state === 'output-available' ? '✓ Called' : '⏳ Calling'} tool: <code className="text-xs bg-background px-1.5 py-0.5 rounded">{part.type}</code>
+														</p>
+														<pre className="text-xs bg-background p-2 rounded overflow-x-auto">
+															{JSON.stringify(part.input, null, 2)}
+														</pre>
+														{part.state === 'output-available' && part.output !== undefined && (
+															<div className="mt-2 pt-2 border-t">
+																<p className="text-xs font-medium mb-1">Output:</p>
+																<pre className="text-xs bg-background p-2 rounded overflow-x-auto">
+																	{typeof part.output === 'string'
+																		? part.output
+																		: JSON.stringify(part.output, null, 2)}
+																</pre>
+															</div>
+														)}
+													</div>
 												);
 											default:
 												return null;

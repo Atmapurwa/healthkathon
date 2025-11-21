@@ -1,5 +1,5 @@
 'use client'
-import { handleSignInWithGoogle} from "./action";
+import { handleSignInWithGoogle } from "./action";
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -31,11 +31,11 @@ function LoginFormContent() {
 
                 <Link href="/" className="flex items-center justify-center">
                     <Image
-                        className="h-6 w-fit"
-                        src="/assets/img/logo/Soulmi_Logo_Color.png"
-                        alt="Soulmi Logo"
-                        width={3232}
-                        height={900}
+                        className="h-12 w-fit"
+                        src="/assets/img/logo/inhealth.png"
+                        alt="InHealth Logo"
+                        width={4340}
+                        height={1200}
                         priority
                     />
                 </Link>

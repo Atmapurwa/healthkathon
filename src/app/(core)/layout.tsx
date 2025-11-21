@@ -4,6 +4,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Toaster } from "@/components/ui/sonner"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { FontProvider } from '@/contexts/FontContext';
 
 export default async function DashboardLayout({
     children,
@@ -20,10 +21,12 @@ export default async function DashboardLayout({
     }
 
     return (
-        <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset>
-                {/* <header className="flex h-16 shrink-0 items-center gap-2">
+        <FontProvider>
+
+            <SidebarProvider>
+                <AppSidebar />
+                <SidebarInset>
+                    {/* <header className="flex h-16 shrink-0 items-center gap-2">
                     <div className="flex items-center gap-2 px-4">
                         <SidebarTrigger className="-ml-1" />
                         <Separator orientation="vertical" className="mr-2 h-4" />
@@ -34,19 +37,21 @@ export default async function DashboardLayout({
 
 
                 </div> */}
-                {children}
-                <Toaster
-                    richColors
-                    closeButton
-                    position="top-right"
-                    toastOptions={{
-                        classNames: {
-                            title: 'font-cormorant! font-bold! text-lg!',
-                            description: 'font-encode-sans!',
-                        },
-                    }}
-                />
-            </SidebarInset>
-        </SidebarProvider>
+                    {children}
+                    <Toaster
+                        richColors
+                        closeButton
+                        position="top-right"
+                        toastOptions={{
+                            classNames: {
+                                title: 'font-cormorant! font-bold! text-lg!',
+                                description: 'font-encode-sans!',
+                            },
+                        }}
+                    />
+                </SidebarInset>
+            </SidebarProvider>
+        </FontProvider>
+
     )
 }
