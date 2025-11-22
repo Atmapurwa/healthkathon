@@ -37,9 +37,10 @@ BEGIN
       -- Generate for each time slot
       FOREACH time_slot IN ARRAY schedule_record.specific_times
       LOOP
-        -- Combine date + time directly
-        -- PostgreSQL will use database timezone (should be set to Asia/Jakarta)
-        reminder_datetime := target_date + time_slot;
+        -- Combine date + time in WIB timezone, then convert to UTC for storage
+        -- Build timestamp as text first, then convert to timestamptz with timezone
+        local_datetime := (target_date || ' ' || time_slot)::timestamp;
+        reminder_datetime := (local_datetime AT TIME ZONE 'Asia/Jakarta');
         
         -- Insert if not exists
         INSERT INTO reminders (
@@ -72,8 +73,9 @@ BEGIN
       IF extract(dow FROM target_date)::integer = ANY(schedule_record.days_of_week) THEN
         FOREACH time_slot IN ARRAY schedule_record.specific_times
         LOOP
-          -- Combine date + time directly
-          reminder_datetime := target_date + time_slot;
+          -- Combine date + time in WIB timezone, then convert to UTC for storage
+          local_datetime := (target_date || ' ' || time_slot)::timestamp;
+          reminder_datetime := (local_datetime AT TIME ZONE 'Asia/Jakarta');
           
           INSERT INTO reminders (
             schedule_id,
