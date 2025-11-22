@@ -53,7 +53,7 @@ export function HeroSection() {
                     <div className="space-y-4">
                         {/* Buyer Message */}
                         <div className="flex flex-col items-end gap-2">
-                            <span className="text-sm text-muted-foreground">Buyer</span>
+                            <span className="text-sm text-muted-foreground">Pengguna</span>
                             <div className="bg-card border border-border rounded-2xl px-6 py-4 max-w-md shadow-sm">
                                 <div className="flex items-start gap-3">
                                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -71,22 +71,22 @@ export function HeroSection() {
                                             />
                                         </svg>
                                     </div>
-                                    <p className="text-sm text-foreground">Hey, can I pay monthly for this contract?</p>
+                                    <p className="text-sm text-foreground">Hey, Buat pengingat untuk Paracetamol 500mg, 3 kali sehari pukul 8 AM, 2 PM, dan 8 PM</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Vendor Message */}
                         <div className="flex flex-col items-end gap-2">
-                            <span className="text-sm text-muted-foreground">Vendor</span>
+                            <span className="text-sm text-muted-foreground">Agent</span>
                             <div className="bg-primary text-primary-foreground rounded-2xl px-6 py-4 max-w-md shadow-sm">
-                                <p className="text-sm">Sure, here's the proposal: capchase.com/73d6</p>
+                                <p className="text-sm">Tentu, saya akan membuat jadwal obat Paracetamol</p>
                             </div>
                         </div>
 
                         {/* Capchase Message 1 */}
                         <div className="flex flex-col items-end gap-2">
-                            <span className="text-sm text-muted-foreground">Capchase</span>
+                            <span className="text-sm text-muted-foreground">Agent</span>
                             <div className="bg-card border border-border rounded-2xl px-6 py-4 max-w-md shadow-sm">
                                 <div className="flex items-start gap-3">
                                     <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -100,14 +100,14 @@ export function HeroSection() {
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                                         </svg>
                                     </div>
-                                    <p className="text-sm text-foreground">Catalog AI accepted proposal</p>
+                                    <p className="text-sm text-foreground">Menambahkan daftar konsumsi obat</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Capchase Message 2 */}
                         <div className="flex flex-col items-end gap-2">
-                            <span className="text-sm text-muted-foreground">Capchase</span>
+                            <span className="text-sm text-muted-foreground">Agent</span>
                             <div className="bg-card border border-border rounded-2xl px-6 py-4 max-w-md shadow-sm">
                                 <div className="flex items-start gap-3">
                                     <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -121,7 +121,7 @@ export function HeroSection() {
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                                         </svg>
                                     </div>
-                                    <p className="text-sm text-foreground">Catalog AI completed payment link</p>
+                                    <p className="text-sm text-foreground">Menambahkan jadwal minum obat</p>
                                 </div>
                             </div>
                         </div>
