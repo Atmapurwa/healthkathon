@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,118 +32,169 @@ import {
     Calendar,
     Search,
     Info,
+    Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { findInteractions, getInteractionStats, type InteractionRule } from '@/lib/interactions-db';
-import { getLocalDateString } from '@/lib/utils';
-
-// Types
-interface Medicine {
-    id: string;
-    name: string;
-    dosage: string;
-    frequency: string;
-    startDate: string;
-    endDate?: string;
-    notes?: string;
-}
-
-type Interaction = InteractionRule;
-
-// Mock data for demonstration
-const MOCK_MEDICINES: Medicine[] = [
-    {
-        id: '1',
-        name: 'Aspirin',
-        dosage: '100mg',
-        frequency: 'Once daily',
-        startDate: '2025-01-01',
-        notes: 'Take with food',
-    },
-    {
-        id: '2',
-        name: 'Lisinopril',
-        dosage: '10mg',
-        frequency: 'Once daily',
-        startDate: '2025-01-15',
-        notes: 'For blood pressure',
-    },
-];
+import { createClient } from '@/lib/supabase/client';
+import type { Medication } from '@/lib/types/database.types';
+import type { DrugInteraction, InteractionCheckResult } from '@/lib/types/interaction.types';
 
 export default function InteractionsPage() {
-    const [currentMedicines, setCurrentMedicines] = useState<Medicine[]>(MOCK_MEDICINES);
+    const [currentMedicines, setCurrentMedicines] = useState<Medication[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [newMedicineName, setNewMedicineName] = useState('');
     const [newMedicineDosage, setNewMedicineDosage] = useState('');
-    const [newMedicineFrequency, setNewMedicineFrequency] = useState('');
-    const [newMedicineNotes, setNewMedicineNotes] = useState('');
+    const [newMedicineUnit, setNewMedicineUnit] = useState('mg');
+    const [newMedicineInstructions, setNewMedicineInstructions] = useState('');
     const [checkMedicineName, setCheckMedicineName] = useState('');
-    const [interactions, setInteractions] = useState<Interaction[]>([]);
+    const [interactionResult, setInteractionResult] = useState<InteractionCheckResult | null>(null);
+    const [isChecking, setIsChecking] = useState(false);
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const supabase = createClient();
 
-    const handleAddMedicine = () => {
-        if (!newMedicineName || !newMedicineDosage || !newMedicineFrequency) {
-            toast.error('Please fill in all required fields');
+    // Load user's medications from Supabase
+    useEffect(() => {
+        loadMedications();
+    }, []);
+
+    const loadMedications = async () => {
+        try {
+            setIsLoading(true);
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) {
+                toast.error('Please log in to view your medications');
+                setIsLoading(false);
+                return;
+            }
+
+            const { data, error } = await supabase
+                .from('medications')
+                .select('*')
+                .eq('user_id', user.id)
+                .order('name', { ascending: true });
+
+            if (error) throw error;
+
+            setCurrentMedicines(data || []);
+        } catch (error: any) {
+            console.error('Error loading medications:', error);
+            toast.error('Failed to load medications');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleAddMedicine = async () => {
+        if (!newMedicineName || !newMedicineDosage) {
+            toast.error('Please fill in required fields (name and dosage)');
             return;
         }
 
-        // Check for interactions before adding
-        const existingDrugNames = currentMedicines.map(m => m.name);
-        const foundInteractions = findInteractions(existingDrugNames, newMedicineName);
+        try {
+            // First check for interactions
+            const response = await fetch('/api/interactions/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ drugName: newMedicineName }),
+            });
 
-        if (foundInteractions.length > 0) {
-            const stats = getInteractionStats(foundInteractions);
-            if (stats.critical > 0) {
-                toast.error(`Warning: ${stats.critical} critical interaction(s) found! Please review before adding.`);
-                setInteractions(foundInteractions);
+            const { data: checkResult, error: checkError } = await response.json();
+
+            if (checkResult && checkResult.stats.critical > 0) {
+                toast.error(
+                    `⚠️ Critical interaction detected! Found ${checkResult.stats.critical} critical interaction(s). Please consult your doctor.`
+                );
+                setInteractionResult(checkResult);
                 return;
-            } else {
-                toast.warning(`${foundInteractions.length} interaction(s) found. Review recommended.`);
             }
+
+            if (checkResult && checkResult.stats.moderate > 0) {
+                toast.warning(
+                    `⚠️ Found ${checkResult.stats.moderate} moderate interaction(s). Review recommended.`
+                );
+            }
+
+            // Add medication to database
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                toast.error('Please log in to add medications');
+                return;
+            }
+
+            const { data, error } = await supabase
+                .from('medications')
+                .insert({
+                    user_id: user.id,
+                    name: newMedicineName,
+                    dosage: newMedicineDosage,
+                    dosage_unit: newMedicineUnit,
+                    instructions: newMedicineInstructions || null,
+                    stock_quantity: 0,
+                })
+                .select()
+                .single();
+
+            if (error) throw error;
+
+            setCurrentMedicines([...currentMedicines, data]);
+            setNewMedicineName('');
+            setNewMedicineDosage('');
+            setNewMedicineUnit('mg');
+            setNewMedicineInstructions('');
+            setIsAddDialogOpen(false);
+            toast.success('Medication added successfully');
+        } catch (error: any) {
+            console.error('Error adding medication:', error);
+            toast.error('Failed to add medication');
         }
-
-        const newMedicine: Medicine = {
-            id: Date.now().toString(),
-            name: newMedicineName,
-            dosage: newMedicineDosage,
-            frequency: newMedicineFrequency,
-            startDate: getLocalDateString(),
-            notes: newMedicineNotes,
-        };
-
-        setCurrentMedicines([...currentMedicines, newMedicine]);
-        setNewMedicineName('');
-        setNewMedicineDosage('');
-        setNewMedicineFrequency('');
-        setNewMedicineNotes('');
-        setIsAddDialogOpen(false);
-        toast.success('Medicine added successfully');
     };
 
-    const handleRemoveMedicine = (id: string) => {
-        setCurrentMedicines(currentMedicines.filter(med => med.id !== id));
-        toast.success('Medicine removed');
+    const handleRemoveMedicine = async (id: string) => {
+        try {
+            const { error } = await supabase
+                .from('medications')
+                .delete()
+                .eq('id', id);
+
+            if (error) throw error;
+
+            setCurrentMedicines(currentMedicines.filter(med => med.id !== id));
+            toast.success('Medication removed');
+        } catch (error: any) {
+            console.error('Error removing medication:', error);
+            toast.error('Failed to remove medication');
+        }
     };
 
-    const handleCheckInteraction = () => {
+    const handleCheckInteraction = async () => {
         if (!checkMedicineName) {
             toast.error('Please enter a medicine name');
             return;
         }
 
-        const existingDrugNames = currentMedicines.map(m => m.name);
-        const foundInteractions = findInteractions(existingDrugNames, checkMedicineName);
-        setInteractions(foundInteractions);
+        try {
+            setIsChecking(true);
+            const response = await fetch('/api/interactions/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ drugName: checkMedicineName }),
+            });
 
-        if (foundInteractions.length === 0) {
-            toast.success('No interactions found. This medicine appears safe to use with your current medications.');
-        } else {
-            const stats = getInteractionStats(foundInteractions);
-            if (stats.critical > 0) {
-                toast.error(`Warning: ${stats.critical} critical interaction(s) detected!`);
-            } else {
-                toast.warning(`${foundInteractions.length} interaction(s) detected. Please review.`);
+            const { data, error } = await response.json();
+
+            if (error) {
+                toast.error(error);
+                return;
             }
+
+            setInteractionResult(data);
+        } catch (error: any) {
+            console.error('Error checking interactions:', error);
+            toast.error('Failed to check interactions');
+        } finally {
+            setIsChecking(false);
         }
     };
 
@@ -258,21 +309,21 @@ export default function InteractionsPage() {
                                                         />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label htmlFor="frequency">Frequency *</Label>
+                                                        <Label htmlFor="unit">Unit *</Label>
                                                         <Input
-                                                            id="frequency"
-                                                            placeholder="e.g., Twice daily"
-                                                            value={newMedicineFrequency}
-                                                            onChange={(e) => setNewMedicineFrequency(e.target.value)}
+                                                            id="unit"
+                                                            placeholder="e.g., mg, ml, tablets"
+                                                            value={newMedicineUnit}
+                                                            onChange={(e) => setNewMedicineUnit(e.target.value)}
                                                         />
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label htmlFor="notes">Notes (Optional)</Label>
+                                                        <Label htmlFor="instructions">Instructions (Optional)</Label>
                                                         <Input
-                                                            id="notes"
+                                                            id="instructions"
                                                             placeholder="e.g., Take with food"
-                                                            value={newMedicineNotes}
-                                                            onChange={(e) => setNewMedicineNotes(e.target.value)}
+                                                            value={newMedicineInstructions}
+                                                            onChange={(e) => setNewMedicineInstructions(e.target.value)}
                                                         />
                                                     </div>
                                                 </div>
@@ -302,7 +353,13 @@ export default function InteractionsPage() {
 
                                     {/* Medicine List */}
                                     <ScrollArea className="h-[400px] pr-4">
-                                        {filteredMedicines.length === 0 ? (
+                                        {isLoading ? (
+                                            <div className="text-center py-12">
+                                                <Loader2 className="w-12 h-12 mx-auto text-muted-foreground mb-4 animate-spin" />
+                                                <h3 className="text-lg font-semibold mb-2">Loading Medications</h3>
+                                                <p className="text-muted-foreground">Please wait...</p>
+                                            </div>
+                                        ) : filteredMedicines.length === 0 ? (
                                             <div className="text-center py-12">
                                                 <Pill className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                                                 <h3 className="text-lg font-semibold mb-2">No Medications Found</h3>
@@ -332,17 +389,17 @@ export default function InteractionsPage() {
                                                                         <div className="flex items-center gap-2">
                                                                             <Pill className="w-4 h-4" />
                                                                             <span>
-                                                                                {medicine.dosage} - {medicine.frequency}
+                                                                                {medicine.dosage} {medicine.dosage_unit || ''}
                                                                             </span>
                                                                         </div>
                                                                         <div className="flex items-center gap-2">
                                                                             <Calendar className="w-4 h-4" />
-                                                                            <span>Started: {medicine.startDate}</span>
+                                                                            <span>Added: {new Date(medicine.created_at).toLocaleDateString()}</span>
                                                                         </div>
-                                                                        {medicine.notes && (
+                                                                        {medicine.instructions && (
                                                                             <div className="flex items-start gap-2 mt-2">
                                                                                 <Info className="w-4 h-4 mt-0.5" />
-                                                                                <span className="italic">{medicine.notes}</span>
+                                                                                <span className="italic">{medicine.instructions}</span>
                                                                             </div>
                                                                         )}
                                                                     </div>
@@ -393,9 +450,18 @@ export default function InteractionsPage() {
                                                 }}
                                             />
                                         </div>
-                                        <Button onClick={handleCheckInteraction}>
-                                            <Search className="w-4 h-4 mr-2" />
-                                            Check
+                                        <Button onClick={handleCheckInteraction} disabled={isChecking}>
+                                            {isChecking ? (
+                                                <>
+                                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                                    Checking...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Search className="w-4 h-4 mr-2" />
+                                                    Check
+                                                </>
+                                            )}
                                         </Button>
                                     </div>
 
@@ -406,7 +472,7 @@ export default function InteractionsPage() {
                                                 Interaction Results for "{checkMedicineName}"
                                             </h3>
 
-                                            {interactions.length === 0 ? (
+                                            {!interactionResult || interactionResult.interactions.length === 0 ? (
                                                 <Alert className="bg-green-50 border-green-200">
                                                     <CheckCircle2 className="h-4 w-4 text-green-600" />
                                                     <div className="ml-2">
@@ -421,7 +487,7 @@ export default function InteractionsPage() {
                                             ) : (
                                                 <ScrollArea className="h-[400px]">
                                                     <div className="space-y-4 pr-4">
-                                                        {interactions.map((interaction, index) => (
+                                                        {interactionResult.interactions.map((interaction: DrugInteraction, index: number) => (
                                                             <Alert
                                                                 key={index}
                                                                 className={`${getSeverityColor(interaction.severity)} border-2`}
@@ -437,7 +503,7 @@ export default function InteractionsPage() {
                                                                                 variant="outline"
                                                                                 className={getSeverityColor(interaction.severity)}
                                                                             >
-                                                                                {interaction.drug1[0]} + {interaction.drug2[0]}
+                                                                                {interaction.drug1} + {interaction.drug2}
                                                                             </Badge>
                                                                         </div>
                                                                         {interaction.category && (

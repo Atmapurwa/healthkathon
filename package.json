@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "seed:pdf": "tsx scripts/seed-pdf.ts",
+    "seed:interactions": "tsx scripts/seed-drug-interactions.ts",
     "push:send": "node scripts/send-push-notifications.js",
     "push:test": "node scripts/test-push.js"
   },
