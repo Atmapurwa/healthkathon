@@ -84,30 +84,25 @@ export async function POST(req: Request) {
         start_date: new Date().toISOString().split("T")[0],
       } as CreateScheduleInput);
 
-      // Step 3: Generate response message
-      const { text: response } = await generateText({
-        model: provider("deepseek-v3.1"),
-        prompt: `Generate a friendly confirmation message that:
-        - Medication "${medication.name}" (${
-          intent.dosage || "no dosage specified"
-        }) has been added
-        - Stock quantity: ${intent.stockQuantity || "not specified"}
-        - Reminders are set for ${intent.frequencyType} at ${intent.times?.join(
-          ", "
-        )}
-        - Everything is ready to go
-        
-        Keep it conversational and reassuring.`,
-      });
+      // Step 3: Return streaming response with confirmation
+      const confirmationPrompt = `Generate a friendly confirmation message that:
+- Medication "${medication.name}" (${
+        intent.dosage || "no dosage specified"
+      }) has been successfully added
+- Stock quantity: ${intent.stockQuantity || "not specified"}
+- Reminders are set for ${intent.frequencyType} at ${intent.times?.join(", ")}
+- Everything is ready to go
 
-      // Return as streaming response for UI compatibility
+Keep it conversational and reassuring. Be specific about what was set up.`;
+
       const result = streamText({
         model: provider("deepseek-v3.1"),
-        system: `You are confirming a successful medication setup.`,
+        system: `You are Medibot, a medical assistant confirming a successful medication setup.`,
         messages: [
+          ...convertToModelMessages(messages),
           {
-            role: "assistant",
-            content: response,
+            role: "user",
+            content: confirmationPrompt,
           },
         ],
       });
@@ -117,11 +112,12 @@ export async function POST(req: Request) {
       // Return error as streaming response for UI compatibility
       const result = streamText({
         model: provider("deepseek-v3.1"),
-        system: `You are reporting an error.`,
+        system: `You are Medibot, a medical assistant reporting an error.`,
         messages: [
+          ...convertToModelMessages(messages),
           {
-            role: "assistant",
-            content: `Sorry, there was an error: ${error.message}`,
+            role: "user",
+            content: `There was an error setting up the medication: ${error.message}. Please apologize and ask the user to try again.`,
           },
         ],
       });
