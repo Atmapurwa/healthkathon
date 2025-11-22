@@ -145,7 +145,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 )}
 
             </SidebarContent>
-            
+
             {/* User Info Footer */}
             {user && (
                 <SidebarFooter>
@@ -153,9 +153,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         <SidebarMenuItem>
                             <SidebarMenuButton size="lg" asChild>
                                 <Link href="/settings">
-                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold">
-                                        {getUserInitials()}
-                                    </div>
+                                    {user?.user_metadata?.picture ? (
+                                        <Image
+                                            alt='profile picture'
+                                            width={1200}
+                                            height={1200}
+                                            src={user.user_metadata.picture}
+                                            className="rounded-full size-8"
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <div className="flex items-center justify-center rounded-full size-8 bg-primary text-primary-foreground font-semibold">
+                                            {getUserInitials()}
+                                        </div>
+                                    )}
+
                                     <div className="flex flex-col gap-0.5 flex-1 text-left text-sm leading-tight">
                                         <span className="font-semibold truncate">
                                             {user.user_metadata?.full_name || 'User'}
