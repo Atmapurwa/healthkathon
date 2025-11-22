@@ -2,18 +2,20 @@
 
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
-import { PromptInput, PromptInputMessage, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
+import { PromptInput, PromptInputMessage, PromptInputSubmit, PromptInputTextarea, PromptInputBody, PromptInputFooter, PromptInputTools, PromptInputSpeechButton } from '@/components/ai-elements/prompt-input';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { createClient } from '@/lib/supabase/client';
 import { useChat } from '@ai-sdk/react';
 import { MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 export default function Chat() {
 	const supabase = createClient();
 	const [input, setInput] = useState('');
 	const { messages, sendMessage, status } = useChat();
+
+	const textareaRef = useRef<HTMLTextAreaElement>(null);
 
 	const handleSubmit = (e: PromptInputMessage) => {
 		// e.preventDefault();
@@ -154,17 +156,28 @@ export default function Chat() {
 					onSubmit={handleSubmit}
 					className="mt-4 w-full max-w-2xl mx-auto relative"
 				>
-					<PromptInputTextarea
-						value={input}
-						placeholder="Say something..."
-						onChange={(e) => setInput(e.currentTarget.value)}
-						className="pr-12"
-					/>
-					<PromptInputSubmit
-						status={status === 'streaming' ? 'streaming' : 'ready'}
-						disabled={!input.trim()}
-						className="absolute bottom-1 right-1"
-					/>
+					<PromptInputBody>
+						<PromptInputTextarea
+							ref={textareaRef}
+							value={input}
+							placeholder="Say something..."
+							onChange={(e) => setInput(e.currentTarget.value)}
+							className="pr-12"
+						/>
+					</PromptInputBody>
+
+					<PromptInputFooter>
+
+						<PromptInputTools>
+							<PromptInputSpeechButton textareaRef={textareaRef} />
+						</PromptInputTools>
+
+						<PromptInputSubmit
+							status={status === 'streaming' ? 'streaming' : 'ready'}
+							disabled={!input.trim()}
+							className="absolute bottom-1 right-1"
+						/>
+					</PromptInputFooter>
 				</PromptInput>
 			</div>
 
