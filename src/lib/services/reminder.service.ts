@@ -29,8 +29,9 @@ export class ReminderService {
    */
   static async getTodayReminders(): Promise<Reminder[]> {
     const supabase = await createClient();
+    const { getLocalDateString } = await import('@/lib/utils');
     
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateString();
     
     const { data, error } = await supabase
       .from('reminders')

@@ -10,3 +10,4 @@ export { ScheduleService } from './schedule.service';
 export { ReminderService } from './reminder.service';
 export { StatisticsService } from './statistics.service';
 export { NotificationService } from './notification.service';
+export { ServiceWorkerService } from './service-worker.service';

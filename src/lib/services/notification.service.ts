@@ -183,4 +183,16 @@ export class NotificationService {
       }
     }
   }
+
+  /**
+   * Reset onboarding state (for debugging)
+   * Usage: Run this in browser console to show onboarding again
+   * NotificationService.resetOnboarding()
+   */
+  static resetOnboarding(): void {
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem(this.PERMISSION_ASKED_KEY);
+    localStorage.removeItem(this.PERMISSION_KEY);
+    console.log('✅ Onboarding state reset. Refresh page to see onboarding again.');
+  }
 }

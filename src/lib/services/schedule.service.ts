@@ -104,11 +104,17 @@ export class ScheduleService {
    */
   static async generateRemindersForSchedule(scheduleId: string): Promise<void> {
     const supabase = await createClient();
+    const { getLocalDateString } = await import('@/lib/utils');
     
-    // Call the database function to generate reminders
-    const { error } = await supabase.rpc('generate_daily_reminders');
+    // Call the database function to generate reminders for today
+    const { error } = await supabase.rpc('generate_daily_reminders', {
+      target_date: getLocalDateString(),
+    });
     
-    if (error) throw error;
+    if (error) {
+      console.error('Error generating reminders:', error);
+      throw error;
+    }
   }
 
   /**
@@ -116,9 +122,10 @@ export class ScheduleService {
    */
   static async generateDailyReminders(targetDate?: string): Promise<number> {
     const supabase = await createClient();
+    const { getLocalDateString } = await import('@/lib/utils');
     
     const { data, error } = await supabase.rpc('generate_daily_reminders', {
-      target_date: targetDate || new Date().toISOString().split('T')[0],
+      target_date: targetDate || getLocalDateString(),
     });
 
     if (error) throw error;
