@@ -1,6 +1,5 @@
-'use client';
-
-import React, { useState } from 'react';
+'use client'
+import React, { useEffect, useState } from 'react';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,16 +19,42 @@ import {
     Mail,
     Lock,
     Trash2,
-    Save
+    Save,
+    CaseSensitive,
+    Type
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { NotificationSettings } from '@/components/core/notification-settings';
+import Image from 'next/image';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import { User as UserData } from '@supabase/supabase-js';
+import { useFontSettings } from '@/contexts/FontContext';
 
 export default function SettingsPage() {
     const [darkMode, setDarkMode] = useState(false);
     const [emailNotifications, setEmailNotifications] = useState(true);
     const [pushNotifications, setPushNotifications] = useState(true);
+    const { fontDyslexic, setFontDyslexic } = useFontSettings();
     const [medicationReminders, setMedicationReminders] = useState(true);
     const [appointmentReminders, setAppointmentReminders] = useState(true);
+
+    const [user, setUser] = useState<UserData | null>(null);
+
+    useEffect(() => {
+        const supabase = createClient();
+
+        const getUser = async () => {
+            const { data, error } = await supabase.auth.getUser();
+            if (error || !data?.user) {
+                redirect('/login');
+            } else {
+                setUser(data.user);
+            }
+        };
+
+        getUser();
+    }, []);
 
     const handleSave = () => {
         toast.success('Settings saved successfully!');
@@ -50,10 +75,10 @@ export default function SettingsPage() {
             <div className="flex-1 overflow-y-auto p-6">
                 <div className="max-w-4xl mx-auto space-y-6">
                     <Tabs defaultValue="profile" className="w-full">
-                        <TabsList className="grid w-full grid-cols-4">
+                        {/* <TabsList className="grid w-full grid-cols-4"> */}
+                        <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="profile">Profile</TabsTrigger>
                             <TabsTrigger value="notifications">Notifications</TabsTrigger>
-                            <TabsTrigger value="privacy">Privacy</TabsTrigger>
                             <TabsTrigger value="appearance">Appearance</TabsTrigger>
                         </TabsList>
 
@@ -66,66 +91,29 @@ export default function SettingsPage() {
                                         Personal Information
                                     </CardTitle>
                                     <CardDescription>
-                                        Update your personal information and contact details
+                                        This is your personal information details
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="firstName">First Name</Label>
-                                            <Input id="firstName" placeholder="Enter your first name" />
+                                    {user && (
+                                        <div className='flex gap-4 items-center'>
+                                            <Image
+                                                alt='profile picture'
+                                                width={1200}
+                                                height={1200}
+                                                src={user.user_metadata.picture}
+                                                className="rounded-full size-16"
+                                                loading="lazy"></Image>
+                                            <div>
+                                                <p className='text-lg'>{user.user_metadata.full_name}</p>
+                                                <p>{user.email}</p>
+                                            </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="lastName">Last Name</Label>
-                                            <Input id="lastName" placeholder="Enter your last name" />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="email">Email</Label>
-                                        <div className="flex gap-2">
-                                            <Mail className="w-5 h-5 mt-2 text-muted-foreground" />
-                                            <Input id="email" type="email" placeholder="your.email@example.com" />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="phone">Phone Number</Label>
-                                        <div className="flex gap-2">
-                                            <Smartphone className="w-5 h-5 mt-2 text-muted-foreground" />
-                                            <Input id="phone" type="tel" placeholder="+1 (555) 000-0000" />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                                            <Input id="dateOfBirth" type="date" />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="gender">Gender</Label>
-                                            <Select>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select gender" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="male">Male</SelectItem>
-                                                    <SelectItem value="female">Female</SelectItem>
-                                                    <SelectItem value="other">Other</SelectItem>
-                                                    <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
-
-                                    <Button onClick={handleSave} className="w-full md:w-auto">
-                                        <Save className="w-4 h-4 mr-2" />
-                                        Save Changes
-                                    </Button>
+                                    )}
                                 </CardContent>
                             </Card>
 
-                            <Card>
+                            {/* <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Shield className="w-5 h-5" />
@@ -176,19 +164,23 @@ export default function SettingsPage() {
                                         Save Medical Info
                                     </Button>
                                 </CardContent>
-                            </Card>
+                            </Card> */}
                         </TabsContent>
 
                         {/* Notifications Settings */}
                         <TabsContent value="notifications" className="space-y-4">
+                            {/* Desktop Notifications */}
+                            <NotificationSettings />
+
+                            {/* Other Notification Preferences */}
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Bell className="w-5 h-5" />
-                                        Notification Preferences
+                                        Other Notification Preferences
                                     </CardTitle>
                                     <CardDescription>
-                                        Manage how you receive notifications
+                                        Manage additional notification channels
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
@@ -205,42 +197,6 @@ export default function SettingsPage() {
                                             id="email-notifications"
                                             checked={emailNotifications}
                                             onCheckedChange={setEmailNotifications}
-                                        />
-                                    </div>
-
-                                    <Separator />
-
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="push-notifications" className="text-base">
-                                                Push Notifications
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                Receive push notifications on your device
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="push-notifications"
-                                            checked={pushNotifications}
-                                            onCheckedChange={setPushNotifications}
-                                        />
-                                    </div>
-
-                                    <Separator />
-
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="medication-reminders" className="text-base">
-                                                Medication Reminders
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                Get reminded when it's time to take medication
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="medication-reminders"
-                                            checked={medicationReminders}
-                                            onCheckedChange={setMedicationReminders}
                                         />
                                     </div>
 
@@ -270,197 +226,37 @@ export default function SettingsPage() {
                             </Card>
                         </TabsContent>
 
-                        {/* Privacy & Security Settings */}
-                        <TabsContent value="privacy" className="space-y-4">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Lock className="w-5 h-5" />
-                                        Security
-                                    </CardTitle>
-                                    <CardDescription>
-                                        Manage your account security settings
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="current-password">Current Password</Label>
-                                        <Input id="current-password" type="password" />
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new-password">New Password</Label>
-                                        <Input id="new-password" type="password" />
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="confirm-password">Confirm New Password</Label>
-                                        <Input id="confirm-password" type="password" />
-                                    </div>
-
-                                    <Button onClick={handleSave} className="w-full md:w-auto">
-                                        <Lock className="w-4 h-4 mr-2" />
-                                        Update Password
-                                    </Button>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Shield className="w-5 h-5" />
-                                        Privacy Settings
-                                    </CardTitle>
-                                    <CardDescription>
-                                        Control your data and privacy
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-6">
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="data-sharing" className="text-base">
-                                                Data Sharing
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                Share anonymous data to improve the service
-                                            </p>
-                                        </div>
-                                        <Switch id="data-sharing" />
-                                    </div>
-
-                                    <Separator />
-
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="activity-tracking" className="text-base">
-                                                Activity Tracking
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                Allow tracking of app usage for analytics
-                                            </p>
-                                        </div>
-                                        <Switch id="activity-tracking" />
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="border-destructive">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2 text-destructive">
-                                        <Trash2 className="w-5 h-5" />
-                                        Danger Zone
-                                    </CardTitle>
-                                    <CardDescription>
-                                        Irreversible actions for your account
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="space-y-2">
-                                        <Button variant="destructive" className="w-full md:w-auto">
-                                            <Trash2 className="w-4 h-4 mr-2" />
-                                            Delete Account
-                                        </Button>
-                                        <p className="text-sm text-muted-foreground">
-                                            This action cannot be undone. All your data will be permanently deleted.
-                                        </p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </TabsContent>
-
                         {/* Appearance Settings */}
                         <TabsContent value="appearance" className="space-y-4">
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
-                                        <Moon className="w-5 h-5" />
-                                        Theme
+                                        <Type className="w-5 h-5" />
+                                        Font
                                     </CardTitle>
                                     <CardDescription>
                                         Customize how the app looks
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
+
+
                                     <div className="flex items-center justify-between">
                                         <div className="space-y-0.5">
-                                            <Label htmlFor="dark-mode" className="text-base">
-                                                Dark Mode
+                                            <Label htmlFor="font-dyslexic" className="text-base">
+                                                Dyslexia Mode
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                Enable dark theme for the application
+                                                Enable font and color adjustments for dyslexia
                                             </p>
                                         </div>
                                         <Switch
-                                            id="dark-mode"
-                                            checked={darkMode}
-                                            onCheckedChange={setDarkMode}
+                                            id="font-dyslexic"
+                                            checked={fontDyslexic}
+                                            onCheckedChange={setFontDyslexic}
                                         />
                                     </div>
 
-                                    <Separator />
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="theme">Theme Selection</Label>
-                                        <Select defaultValue="system">
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select theme" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="light">Light</SelectItem>
-                                                <SelectItem value="dark">Dark</SelectItem>
-                                                <SelectItem value="system">System</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Globe className="w-5 h-5" />
-                                        Language & Region
-                                    </CardTitle>
-                                    <CardDescription>
-                                        Set your preferred language and region
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="language">Language</Label>
-                                        <Select defaultValue="en">
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select language" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="en">English</SelectItem>
-                                                <SelectItem value="id">Bahasa Indonesia</SelectItem>
-                                                <SelectItem value="es">Español</SelectItem>
-                                                <SelectItem value="fr">Français</SelectItem>
-                                                <SelectItem value="de">Deutsch</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="timezone">Timezone</Label>
-                                        <Select defaultValue="utc">
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select timezone" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="utc">UTC</SelectItem>
-                                                <SelectItem value="asia-jakarta">Asia/Jakarta (WIB)</SelectItem>
-                                                <SelectItem value="america-new-york">America/New York (EST)</SelectItem>
-                                                <SelectItem value="europe-london">Europe/London (GMT)</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    <Button onClick={handleSave} className="w-full md:w-auto">
-                                        <Save className="w-4 h-4 mr-2" />
-                                        Save Settings
-                                    </Button>
                                 </CardContent>
                             </Card>
                         </TabsContent>
