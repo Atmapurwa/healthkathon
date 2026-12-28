@@ -1,23 +1,21 @@
 'use client';
 
-import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from '@/components/ai-elements/conversation';
+import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
-import { PromptInput, PromptInputMessage, PromptInputSubmit, PromptInputTextarea, PromptInputBody, PromptInputFooter, PromptInputTools, PromptInputSpeechButton } from '@/components/ai-elements/prompt-input';
+import { PromptInput, PromptInputSubmit, PromptInputTextarea, PromptInputBody, PromptInputFooter, PromptInputTools, PromptInputSpeechButton } from '@/components/ai-elements/prompt-input';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { createClient } from '@/lib/supabase/client';
 import { useChat } from '@ai-sdk/react';
 import { MessageSquare } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 export default function Chat() {
-	const supabase = createClient();
 	const [input, setInput] = useState('');
 	const { messages, sendMessage, status } = useChat();
 
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-	const handleSubmit = (e: PromptInputMessage) => {
+	const handleSubmit = () => {
 		// e.preventDefault();
 		if (input.trim()) {
 			sendMessage({ text: input });
@@ -52,10 +50,10 @@ export default function Chat() {
 								<div className="text-left p-4 bg-muted/50 rounded-lg border">
 									<h3 className="font-semibold mb-2">Example prompts:</h3>
 									<ul className="space-y-2 text-sm text-muted-foreground">
-										<li>• "Set up a reminder for Paracetamol 500mg, take 3 times a day at 8 AM, 2 PM, and 8 PM"</li>
-										<li>• "Add my Vitamin C supplement, 1 tablet every morning at 7 AM"</li>
-										<li>• "Show me my current medications"</li>
-										<li>• "Remind me to take my blood pressure medicine every 6 hours"</li>
+										<li>• &quot;Set up a reminder for Paracetamol 500mg, take 3 times a day at 8 AM, 2 PM, and 8 PM&quot;</li>
+										<li>• &quot;Add my Vitamin C supplement, 1 tablet every morning at 7 AM&quot;</li>
+										<li>• &quot;Show me my current medications&quot;</li>
+										<li>• &quot;Remind me to take my blood pressure medicine every 6 hours&quot;</li>
 									</ul>
 								</div>
 							</div>
@@ -105,23 +103,26 @@ export default function Chat() {
 
 														{/* Show output */}
 														{part.state === 'output-available' && part.output !== undefined && (() => {
-															const output = part.output as any;
+															const output =
+																typeof part.output === 'object' && part.output !== null
+																	? (part.output as Record<string, unknown>)
+																	: null;
 															return (
 																<div className="mt-2 pt-2 border-t">
 																	<p className="text-xs font-medium text-muted-foreground mb-1">Result:</p>
 																	<div className="text-sm bg-background p-2 rounded">
-																		{typeof output === 'object' && output !== null ? (
+																		{output ? (
 																			<div className="space-y-1">
 																				{output.success === true && (
 																					<div className="flex items-start gap-2">
 																						<span className="text-green-600 font-bold">✓</span>
-																						<span className="text-green-700">{output.message}</span>
+																						<span className="text-green-700">{String(output.message ?? '')}</span>
 																					</div>
 																				)}
 																				{output.success === false && (
 																					<div className="flex items-start gap-2">
 																						<span className="text-red-600 font-bold">✗</span>
-																						<span className="text-red-700">{output.message || output.error}</span>
+																						<span className="text-red-700">{String(output.message ?? output.error ?? '')}</span>
 																					</div>
 																				)}
 																				{output.success === undefined && (
@@ -131,7 +132,7 @@ export default function Chat() {
 																				)}
 																			</div>
 																		) : (
-																			<span>{String(output)}</span>
+																			<span>{String(part.output)}</span>
 																		)}
 																	</div>
 																</div>

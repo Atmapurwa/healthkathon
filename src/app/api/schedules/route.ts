@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ScheduleService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/utils';
 
 // GET /api/schedules?medication_id=xxx
 export async function GET(request: NextRequest) {
@@ -16,9 +17,9 @@ export async function GET(request: NextRequest) {
 
     const schedules = await ScheduleService.getSchedulesByMedication(medicationId);
     return NextResponse.json({ data: schedules, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -30,9 +31,9 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const schedule = await ScheduleService.createSchedule(body);
     return NextResponse.json({ data: schedule, error: null }, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }

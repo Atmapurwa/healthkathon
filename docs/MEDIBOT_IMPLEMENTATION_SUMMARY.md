@@ -291,7 +291,7 @@ Track these to measure success:
 
 ### Key Dependencies
 - `@ai-sdk/react` - Chat UI hooks
-- `@ai-sdk/openai-compatible` - AI provider
+- `@ai-sdk/openai` - OpenAI model provider
 - `ai` - AI SDK core
 
 ### Services Used

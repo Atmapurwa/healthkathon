@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MedicationService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/utils';
 
 // GET /api/medications/[id] - Get medication by ID
 export async function GET(
@@ -10,9 +11,9 @@ export async function GET(
     const { id } = await params;
     const medication = await MedicationService.getMedicationWithSchedules(id);
     return NextResponse.json({ data: medication, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -28,9 +29,9 @@ export async function PATCH(
     const body = await request.json();
     const medication = await MedicationService.updateMedication(id, body);
     return NextResponse.json({ data: medication, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -45,9 +46,9 @@ export async function DELETE(
     const { id } = await params;
     await MedicationService.deleteMedication(id);
     return NextResponse.json({ data: { success: true }, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }

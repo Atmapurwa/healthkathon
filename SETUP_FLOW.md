@@ -32,8 +32,7 @@ Visual guide showing the setup process from start to finish.
 ┌─────────────────────────────────────────────────────────────┐
 │  STEP 3: Create Accounts                                    │
 │  • Supabase (database & auth)                               │
-│  • OpenAI (RAG embeddings)                                  │
-│  • Huawei ModelArts (AI chatbot)                            │
+│  • OpenAI (AI chatbot & RAG embeddings)                     │
 └─────────────────────┬───────────────────────────────────────┘
                       │
                       ▼
@@ -53,7 +52,6 @@ Visual guide showing the setup process from start to finish.
 │  • NEXT_PUBLIC_SUPABASE_ANON_KEY                            │
 │  • SUPABASE_SERVICE_KEY                                     │
 │  • OPENAI_API_KEY                                           │
-│  • MODELARTS_API_TOKEN                                      │
 └─────────────────────┬───────────────────────────────────────┘
                       │
                       ▼
@@ -141,7 +139,7 @@ Fetch relevant embeddings from database
   ↓
 Build prompt with context
   ↓
-Send to Huawei ModelArts API
+Send to OpenAI API
   ↓
 Stream response back to user
   ↓
@@ -219,7 +217,7 @@ Database Operations:
   SUPABASE_SERVICE_KEY ─→ Backend operations (medications, reminders)
 
 AI Chatbot:
-  MODELARTS_API_TOKEN ─→ Chat responses
+  OPENAI_API_KEY ─→ Chat responses
 
 RAG System:
   OPENAI_API_KEY ─→ Generate embeddings for personalization
@@ -269,13 +267,11 @@ For **complete functionality** (AI + Push Notifications + RAG):
    ↓
 8. Setup OpenAI API key (5 min)
    ↓
-9. Setup Huawei ModelArts token (5 min)
+9. Generate & configure VAPID keys (10 min)
    ↓
-10. Generate & configure VAPID keys (10 min)
+10. Setup cron job (10 min)
    ↓
-11. Setup cron job (10 min)
-   ↓
-12. Test all features (15 min)
+11. Test all features (15 min)
 ```
 
 **Estimated time:** 85-95 minutes (1.5 hours)
@@ -304,7 +300,7 @@ Issue?
   │   └─ Verify push_subscriptions table has data
   │
   ├─ AI chatbot not responding
-  │   ├─ Check MODELARTS_API_TOKEN
+  │   ├─ Check OPENAI_API_KEY
   │   ├─ Check browser network tab
   │   └─ Verify API endpoint is correct
   │
@@ -381,9 +377,9 @@ NEW USER
 ┌────────▼──────────────────▼───────────────▼─────────────┐
 │                    External Services                     │
 │  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐ │
-│  │  Supabase   │  │ Huawei       │  │  web-push     │ │
-│  │ PostgreSQL  │  │ ModelArts    │  │  (VAPID)      │ │
-│  │   + Auth    │  │   + OpenAI   │  │               │ │
+│  │  Supabase   │  │ OpenAI       │  │  web-push     │ │
+│  │ PostgreSQL  │  │   API        │  │  (VAPID)      │ │
+│  │   + Auth    │  │              │  │               │ │
 │  └─────────────┘  └──────────────┘  └───────────────┘ │
 └──────────────────────────────────────────────────────────┘
          ▲                                      │

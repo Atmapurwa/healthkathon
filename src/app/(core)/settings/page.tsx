@@ -4,23 +4,13 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     User,
     Bell,
-    Shield,
-    Moon,
-    Globe,
-    Smartphone,
-    Mail,
-    Lock,
-    Trash2,
     Save,
-    CaseSensitive,
     Type
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -32,11 +22,8 @@ import { User as UserData } from '@supabase/supabase-js';
 import { useFontSettings } from '@/contexts/FontContext';
 
 export default function SettingsPage() {
-    const [darkMode, setDarkMode] = useState(false);
     const [emailNotifications, setEmailNotifications] = useState(true);
-    const [pushNotifications, setPushNotifications] = useState(true);
     const { fontDyslexic, setFontDyslexic } = useFontSettings();
-    const [medicationReminders, setMedicationReminders] = useState(true);
     const [appointmentReminders, setAppointmentReminders] = useState(true);
 
     const [user, setUser] = useState<UserData | null>(null);

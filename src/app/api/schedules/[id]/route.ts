@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ScheduleService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/utils';
 
 // PATCH /api/schedules/[id] - Update schedule
 export async function PATCH(
@@ -11,9 +12,9 @@ export async function PATCH(
     const body = await request.json();
     const schedule = await ScheduleService.updateSchedule(id, body);
     return NextResponse.json({ data: schedule, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -28,9 +29,9 @@ export async function DELETE(
     const { id } = await params;
     await ScheduleService.deleteSchedule(id);
     return NextResponse.json({ data: { success: true }, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }

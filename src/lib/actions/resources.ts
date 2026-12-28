@@ -20,7 +20,7 @@ export const createResource = async (input: NewResourceParams) => {
 
     // Create resource
     const resourceId = nanoid();
-    const { data: resource, error: resourceError } = await supabase
+    const { error: resourceError } = await supabase
       .from("resources")
       .insert({
         id: resourceId,

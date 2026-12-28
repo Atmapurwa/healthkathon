@@ -8,17 +8,22 @@
  *   npm run seed-interactions
  */
 
+import { config } from 'dotenv';
+import path from 'path';
+config({ path: path.resolve(process.cwd(), '.env') });
+
 import { createClient } from '@supabase/supabase-js';
-import { openai } from '@ai-sdk/openai';
 import { embedMany } from 'ai';
 import { nanoid } from 'nanoid';
+import {
+  documentEmbeddingOptions,
+  getEmbeddingModel,
+} from '../src/lib/ai/embedding-model';
 
 // Initialize Supabase client
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
-
-const embeddingModel = openai.embedding('text-embedding-ada-002');
 
 // Comprehensive drug interaction knowledge base
 const drugInteractionData = [
@@ -176,8 +181,9 @@ async function seedInteractions() {
 
       // Generate embedding
       const { embedding } = await embedMany({
-        model: embeddingModel,
+        model: getEmbeddingModel(),
         values: [interaction.content],
+        providerOptions: documentEmbeddingOptions,
       }).then(result => ({ embedding: result.embeddings[0] }));
 
       // Store embedding
@@ -202,8 +208,9 @@ async function seedInteractions() {
       // Rate limiting - wait a bit between API calls
       await new Promise(resolve => setTimeout(resolve, 100));
       
-    } catch (error: any) {
-      console.error(`❌ Error processing "${interaction.title}":`, error.message);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`❌ Error processing "${interaction.title}":`, message);
       errorCount++;
     }
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { AddScheduleDialog } from '@/components/medications/add-schedule-dialog'
 import type { Medication, MedicationSchedule } from '@/lib/types/database.types';
 import { Pill, Calendar, Package, AlertCircle, X, Clock } from 'lucide-react';
 import { useMedicationReminders } from '@/hooks/use-medication-reminders';
+import { getErrorMessage } from '@/lib/utils';
 
 export default function MedicationsPage() {
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -20,26 +21,16 @@ export default function MedicationsPage() {
   const [addScheduleOpen, setAddScheduleOpen] = useState(false);
   
   // Initialize medication reminders notification
-  const { initializeReminders } = useMedicationReminders();
+  useMedicationReminders();
 
-  useEffect(() => {
-    fetchMedications();
-  }, []);
-
-  useEffect(() => {
-    if (selectedMedication) {
-      fetchSchedules(selectedMedication.id);
-    }
-  }, [selectedMedication]);
-
-  const fetchMedications = async () => {
+  const fetchMedications = useCallback(async () => {
     try {
       const response = await fetch('/api/medications');
       const result = await response.json();
       if (result.data) {
         setMedications(result.data);
-        if (result.data.length > 0 && !selectedMedication) {
-          setSelectedMedication(result.data[0]);
+        if (result.data.length > 0) {
+          setSelectedMedication((prev) => prev ?? result.data[0]);
         }
       }
     } catch (error) {
@@ -47,9 +38,9 @@ export default function MedicationsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchSchedules = async (medicationId: string) => {
+  const fetchSchedules = useCallback(async (medicationId: string) => {
     try {
       const response = await fetch(`/api/schedules?medication_id=${medicationId}`);
       const result = await response.json();
@@ -59,12 +50,17 @@ export default function MedicationsPage() {
     } catch (error) {
       console.error('Failed to fetch schedules:', error);
     }
-  };
+  }, []);
 
-  // Re-initialize reminders when medications or schedules change
-  const handleRefreshReminders = async () => {
-    await initializeReminders();
-  };
+  useEffect(() => {
+    fetchMedications();
+  }, [fetchMedications]);
+
+  useEffect(() => {
+    if (selectedMedication) {
+      fetchSchedules(selectedMedication.id);
+    }
+  }, [selectedMedication, fetchSchedules]);
 
   const handleDeleteMedication = async (id: string) => {
     if (!confirm('Apakah Anda yakin ingin menghapus obat ini?')) return;
@@ -83,8 +79,8 @@ export default function MedicationsPage() {
       if (selectedMedication?.id === id) {
         setSelectedMedication(null);
       }
-    } catch (error: any) {
-      alert('Gagal menghapus obat: ' + error.message);
+    } catch (error) {
+      alert('Gagal menghapus obat: ' + getErrorMessage(error));
     }
   };
 
@@ -104,8 +100,8 @@ export default function MedicationsPage() {
       if (selectedMedication) {
         fetchSchedules(selectedMedication.id);
       }
-    } catch (error: any) {
-      alert('Gagal menghapus jadwal: ' + error.message);
+    } catch (error) {
+      alert('Gagal menghapus jadwal: ' + getErrorMessage(error));
     }
   };
 

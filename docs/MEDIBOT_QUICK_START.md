@@ -216,7 +216,7 @@ If the agent still doesn't work after these changes:
 
 1. Check the browser console for errors
 2. Check the network tab for API responses
-3. Verify environment variables are set (MODELARTS_API_TOKEN)
+3. Verify `OPENAI_API_KEY` is set in `.env.local`
 4. Check Supabase connection and auth
 5. Try with a simpler, more explicit prompt
 

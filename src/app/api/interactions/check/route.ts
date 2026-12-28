@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { InteractionService } from "@/lib/services/interaction.service";
+import { getErrorMessage } from '@/lib/utils';
 
 // POST /api/interactions/check - Check drug interactions
 export async function POST(request: NextRequest) {
@@ -16,10 +17,10 @@ export async function POST(request: NextRequest) {
     const result = await InteractionService.checkInteractions(drugName, userId);
 
     return NextResponse.json({ data: result, error: null });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Interaction check error:", error);
     return NextResponse.json(
-      { data: null, error: error.message || "Failed to check interactions" },
+      { data: null, error: getErrorMessage(error) || "Failed to check interactions" },
       { status: 500 }
     );
   }
@@ -42,10 +43,10 @@ export async function GET(request: NextRequest) {
     const interactions = await InteractionService.checkDrugPair(drug1, drug2);
 
     return NextResponse.json({ data: interactions, error: null });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Drug pair check error:", error);
     return NextResponse.json(
-      { data: null, error: error.message || "Failed to check drug pair" },
+      { data: null, error: getErrorMessage(error) || "Failed to check drug pair" },
       { status: 500 }
     );
   }

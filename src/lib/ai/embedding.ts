@@ -1,9 +1,12 @@
 import { embed, embedMany } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { nanoid } from "nanoid";
 import { createClient } from "@/lib/supabase/server";
+import {
+  documentEmbeddingOptions,
+  getEmbeddingModel,
+  queryEmbeddingOptions,
+} from "@/lib/ai/embedding-model";
 import type { EmbeddingResult, SimilaritySearchResult } from "@/lib/types/rag";
-
-const embeddingModel = openai.embedding("text-embedding-ada-002");
 
 /**
  * Generate chunks from input text by splitting on periods
@@ -24,15 +27,16 @@ export const generateEmbeddings = async (
 ): Promise<EmbeddingResult[]> => {
   const chunks = generateChunks(value);
   const { embeddings } = await embedMany({
-    model: embeddingModel,
+    model: getEmbeddingModel(),
     values: chunks,
+    providerOptions: documentEmbeddingOptions,
   });
 
   // If resourceId is provided, store embeddings in database
   if (resourceId) {
     const supabase = await createClient();
     const embeddingsData = embeddings.map((e, i) => ({
-      id: require('nanoid').nanoid(),
+      id: nanoid(),
       resource_id: resourceId,
       content: chunks[i],
       embedding: e,
@@ -57,8 +61,9 @@ export const generateEmbeddings = async (
 export const generateEmbedding = async (value: string): Promise<number[]> => {
   const input = value.replaceAll("\\n", " ");
   const { embedding } = await embed({
-    model: embeddingModel,
+    model: getEmbeddingModel(),
     value: input,
+    providerOptions: queryEmbeddingOptions,
   });
   return embedding;
 };
@@ -69,23 +74,29 @@ export const generateEmbedding = async (value: string): Promise<number[]> => {
 export const findRelevantContent = async (
   userQuery: string
 ): Promise<SimilaritySearchResult[]> => {
-  const supabase = await createClient();
-  const userQueryEmbedded = await generateEmbedding(userQuery);
+  try {
+    const supabase = await createClient();
+    const userQueryEmbedded = await generateEmbedding(userQuery);
 
-  // Use Supabase's RPC for vector similarity search
-  const { data: similarGuides, error } = await supabase.rpc(
-    "match_embeddings",
-    {
-      query_embedding: userQueryEmbedded,
-      match_threshold: 0.5,
-      match_count: 4,
+    // Use Supabase's RPC for vector similarity search
+    const { data: similarGuides, error } = await supabase.rpc(
+      "match_embeddings",
+      {
+        query_embedding: userQueryEmbedded,
+        match_threshold: 0.5,
+        match_count: 4,
+      }
+    );
+
+    if (error) {
+      console.error("Error finding relevant content:", error);
+      throw error;
     }
-  );
 
-  if (error) {
-    console.error("Error finding relevant content:", error);
+    return similarGuides || [];
+  } catch (error) {
+    // Chat still works when embedding provider is unavailable.
+    console.warn("Skipping reference knowledge lookup:", error);
     return [];
   }
-
-  return similarGuides || [];
 };

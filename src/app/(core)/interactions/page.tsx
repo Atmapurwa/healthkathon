@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,7 +28,6 @@ import {
     CheckCircle2,
     XCircle,
     AlertCircle,
-    Clock,
     Calendar,
     Search,
     Info,
@@ -51,14 +50,9 @@ export default function InteractionsPage() {
     const [isChecking, setIsChecking] = useState(false);
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const supabase = createClient();
+    const supabase = useMemo(() => createClient(), []);
 
-    // Load user's medications from Supabase
-    useEffect(() => {
-        loadMedications();
-    }, []);
-
-    const loadMedications = async () => {
+    const loadMedications = useCallback(async () => {
         try {
             setIsLoading(true);
             const { data: { user } } = await supabase.auth.getUser();
@@ -78,13 +72,18 @@ export default function InteractionsPage() {
             if (error) throw error;
 
             setCurrentMedicines(data || []);
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error loading medications:', error);
             toast.error('Failed to load medications');
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [supabase]);
+
+    // Load user's medications from Supabase
+    useEffect(() => {
+        loadMedications();
+    }, [loadMedications]);
 
     const handleAddMedicine = async () => {
         if (!newMedicineName || !newMedicineDosage) {
@@ -100,7 +99,7 @@ export default function InteractionsPage() {
                 body: JSON.stringify({ drugName: newMedicineName }),
             });
 
-            const { data: checkResult, error: checkError } = await response.json();
+            const { data: checkResult } = await response.json();
 
             if (checkResult && checkResult.stats.critical > 0) {
                 toast.error(
@@ -145,7 +144,7 @@ export default function InteractionsPage() {
             setNewMedicineInstructions('');
             setIsAddDialogOpen(false);
             toast.success('Medication added successfully');
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error adding medication:', error);
             toast.error('Failed to add medication');
         }
@@ -162,7 +161,7 @@ export default function InteractionsPage() {
 
             setCurrentMedicines(currentMedicines.filter(med => med.id !== id));
             toast.success('Medication removed');
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error removing medication:', error);
             toast.error('Failed to remove medication');
         }
@@ -190,7 +189,7 @@ export default function InteractionsPage() {
             }
 
             setInteractionResult(data);
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error checking interactions:', error);
             toast.error('Failed to check interactions');
         } finally {
@@ -285,7 +284,7 @@ export default function InteractionsPage() {
                                                 <DialogHeader>
                                                     <DialogTitle>Add New Medicine</DialogTitle>
                                                     <DialogDescription>
-                                                        Enter the details of the medicine you want to add. We'll check for
+                                                        Enter the details of the medicine you want to add. We&apos;ll check for
                                                         interactions with your current medications.
                                                     </DialogDescription>
                                                 </DialogHeader>
@@ -469,7 +468,7 @@ export default function InteractionsPage() {
                                     {checkMedicineName && (
                                         <div className="mt-6">
                                             <h3 className="font-semibold text-lg mb-4">
-                                                Interaction Results for "{checkMedicineName}"
+                                                Interaction Results for &quot;{checkMedicineName}&quot;
                                             </h3>
 
                                             {!interactionResult || interactionResult.interactions.length === 0 ? (
@@ -544,7 +543,7 @@ export default function InteractionsPage() {
                                 <CardContent>
                                     {currentMedicines.length === 0 ? (
                                         <p className="text-muted-foreground text-center py-4">
-                                            No medications added yet. Add your medications in the "Current Medications" tab.
+                                            No medications added yet. Add your medications in the &quot;Current Medications&quot; tab.
                                         </p>
                                     ) : (
                                         <div className="flex flex-wrap gap-2">

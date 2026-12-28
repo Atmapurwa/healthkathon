@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ReminderService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/utils';
 
 // GET /api/reminders - Get reminders with filters
 export async function GET(request: NextRequest) {
@@ -22,9 +23,9 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ data: reminders, error: null });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }

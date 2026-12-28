@@ -66,8 +66,8 @@ export interface ReminderLog {
   reminder_id: string;
   action: ReminderAction;
   timestamp: string;
-  device_info: Record<string, any> | null;
-  metadata: Record<string, any> | null;
+  device_info: Record<string, unknown> | null;
+  metadata: Record<string, unknown> | null;
 }
 
 // View types

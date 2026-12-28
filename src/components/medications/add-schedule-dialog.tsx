@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 // using native input checkbox instead of missing Checkbox component
 import type { CreateScheduleInput, FrequencyType } from '@/lib/types/database.types';
+import { getErrorMessage, getLocalDateString } from '@/lib/utils';
 
 interface AddScheduleDialogProps {
   open: boolean;
@@ -37,11 +38,7 @@ export function AddScheduleDialog({
   const [specificTimes, setSpecificTimes] = useState<string[]>(['08:00']); // Format 24 jam: HH:MM
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([]);
   const [intervalHours, setIntervalHours] = useState(6);
-  const [startDate, setStartDate] = useState(() => {
-    // Get local date without timezone conversion
-    const { getLocalDateString } = require('@/lib/utils');
-    return getLocalDateString();
-  });
+  const [startDate, setStartDate] = useState(() => getLocalDateString());
   const [endDate, setEndDate] = useState('');
 
   const handleAddTime = () => {
@@ -117,9 +114,9 @@ export function AddScheduleDialog({
       alert('✅ Jadwal berhasil ditambahkan!');
       onOpenChange(false);
       onSuccess?.();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to create schedule:', error);
-      alert('Gagal menambahkan jadwal: ' + error.message);
+      alert('Gagal menambahkan jadwal: ' + getErrorMessage(error));
     } finally {
       setLoading(false);
     }

@@ -5,12 +5,13 @@ export const handleSignInWithGoogle = async (redirectPath?: string) => {
   const supabase = createClient();
 
   // Build callback URL with redirect parameter
-  const callbackUrl = new URL('/api/auth/callback', process.env.NEXT_PUBLIC_BASE_URL!)
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || window.location.origin
+  const callbackUrl = new URL('/api/auth/callback', baseUrl)
   if (redirectPath) {
     callbackUrl.searchParams.set('redirect', redirectPath)
   }
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
+  const { data } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
       queryParams: {

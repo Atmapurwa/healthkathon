@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import type {
   Medication,
+  MedicationWithSchedules,
   CreateMedicationInput,
 } from '@/lib/types/database.types';
 
@@ -17,6 +18,29 @@ export class MedicationService {
     const { data, error } = await supabase
       .from('medications')
       .select('*')
+      .order('name', { ascending: true });
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  /**
+   * Get the current user's medications and their schedules
+   */
+  static async getMedicationsWithSchedules(): Promise<MedicationWithSchedules[]> {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError) throw authError;
+    if (!user) throw new Error('User not authenticated');
+
+    const { data, error } = await supabase
+      .from('medications')
+      .select('*, medication_schedules (*)')
+      .eq('user_id', user.id)
       .order('name', { ascending: true });
 
     if (error) throw error;

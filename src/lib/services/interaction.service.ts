@@ -2,7 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 import { findRelevantContent } from "@/lib/ai/embedding";
 import {
   findInteractions,
-  getInteractionStats,
   type InteractionRule,
 } from "@/lib/interactions-db";
 import type {
@@ -84,8 +83,7 @@ export class InteractionService {
     // Step 3: Merge and deduplicate results
     const allInteractions = this.mergeInteractions(
       localInteractions,
-      ragInteractions,
-      userMedications
+      ragInteractions
     );
 
     // Step 4: Calculate stats and safety assessment
@@ -243,8 +241,7 @@ export class InteractionService {
    */
   private static mergeInteractions(
     localInteractions: InteractionRule[],
-    ragInteractions: DrugInteraction[],
-    userMedications: MedicationBasic[]
+    ragInteractions: DrugInteraction[]
   ): DrugInteraction[] {
     const merged: DrugInteraction[] = [];
     const seen = new Set<string>();
@@ -417,6 +414,6 @@ export class InteractionService {
     // Check RAG
     const ragInteractions = await this.checkInteractionsWithRAG(drug2, [drug1]);
 
-    return this.mergeInteractions(localInteractions, ragInteractions, []);
+    return this.mergeInteractions(localInteractions, ragInteractions);
   }
 }

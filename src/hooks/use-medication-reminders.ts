@@ -1,23 +1,23 @@
 'use client';
 
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useCallback, useState, useSyncExternalStore } from 'react';
 import { NotificationService } from '@/lib/services/notification.service';
 import type { UpcomingReminder } from '@/lib/types/database.types';
+
+const noopSubscribe = () => () => {};
 
 /**
  * Hook untuk mengelola medication reminders dan notifikasi
  */
 export function useMedicationReminders() {
-  const [isPermissionGranted, setIsPermissionGranted] = useState(false);
+  const [permissionOverride, setPermissionOverride] = useState<boolean | null>(null);
+  const browserPermissionGranted = useSyncExternalStore(
+    noopSubscribe,
+    () => NotificationService.getPermissionStatus() === 'granted',
+    () => false
+  );
+  const isPermissionGranted = permissionOverride ?? browserPermissionGranted;
   const [reminders, setReminders] = useState<UpcomingReminder[]>([]);
-
-  // Cek permission status
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    const permission = NotificationService.getPermissionStatus();
-    setIsPermissionGranted(permission === 'granted');
-  }, []);
 
   /**
    * Load upcoming reminders
@@ -80,7 +80,7 @@ export function useMedicationReminders() {
    */
   const requestPermission = useCallback(async () => {
     const permission = await NotificationService.requestPermission();
-    setIsPermissionGranted(permission === 'granted');
+    setPermissionOverride(permission === 'granted');
     
     if (permission === 'granted') {
       // Schedule existing reminders setelah permission granted
@@ -109,6 +109,8 @@ export function useMedicationReminders() {
   // Auto-load reminders saat component mount
   useEffect(() => {
     if (isPermissionGranted) {
+      // Reminders are fetched asynchronously; state updates happen after the request resolves.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       initializeReminders();
       
       // Refresh reminders setiap 5 menit

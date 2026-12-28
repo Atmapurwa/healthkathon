@@ -151,7 +151,7 @@ export class ReminderService {
   static async logReminderAction(
     reminderId: string,
     action: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, unknown>
   ): Promise<void> {
     const supabase = await createClient();
     

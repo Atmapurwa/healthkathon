@@ -31,8 +31,7 @@ Before you start, make sure you have:
 - ✅ **npm, yarn, or pnpm** - Package manager (comes with Node.js)
 - ✅ **Git** - [Download here](https://git-scm.com/)
 - ✅ **Supabase Account** - [Sign up free](https://supabase.com/)
-- ✅ **OpenAI API Key** - [Get one here](https://platform.openai.com/api-keys) (untuk RAG embeddings)
-- ✅ **Huawei ModelArts Token** - [Get one here](https://www.huaweicloud.com/) (untuk AI chatbot)
+- ✅ **OpenAI API Key** - [Get one here](https://platform.openai.com/api-keys) (untuk AI chatbot dan RAG embeddings)
 
 ---
 ### Key Features
@@ -125,11 +124,8 @@ SUPABASE_SERVICE_KEY=your-service-role-key-here
 # ========================
 # AI & LLM CONFIGURATION
 # ========================
-# OpenAI API Key (for RAG embeddings)
+# OpenAI API Key (for the AI chatbot and RAG embeddings)
 OPENAI_API_KEY=sk-your-openai-api-key-here
-
-# Huawei ModelArts (for AI chatbot)
-MODELARTS_API_TOKEN=your-modelarts-token-here
 
 # ========================
 # PUSH NOTIFICATIONS

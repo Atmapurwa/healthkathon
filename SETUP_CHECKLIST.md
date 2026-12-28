@@ -11,7 +11,6 @@ Quick checklist to get InHealth JKN running from 0 to 100. Follow in order!
 - [ ] Code editor (VS Code recommended)
 - [ ] Supabase account created
 - [ ] OpenAI API key obtained
-- [ ] Huawei ModelArts token obtained
 
 ---
 
@@ -59,7 +58,6 @@ Quick checklist to get InHealth JKN running from 0 to 100. Follow in order!
   - [ ] `SUPABASE_SERVICE_KEY`
 - [ ] Add AI credentials:
   - [ ] `OPENAI_API_KEY`
-  - [ ] `MODELARTS_API_TOKEN`
 
 ---
 

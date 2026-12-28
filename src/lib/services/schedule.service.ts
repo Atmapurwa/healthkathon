@@ -39,7 +39,7 @@ export class ScheduleService {
     if (error) throw error;
 
     // Generate reminders for today and upcoming days
-    await this.generateRemindersForSchedule(data.id);
+    await this.generateRemindersForSchedule();
 
     return data;
   }
@@ -63,7 +63,7 @@ export class ScheduleService {
     if (error) throw error;
 
     // Regenerate reminders if schedule changed
-    await this.generateRemindersForSchedule(id);
+    await this.generateRemindersForSchedule();
 
     return data;
   }
@@ -102,7 +102,7 @@ export class ScheduleService {
   /**
    * Generate reminders for a specific schedule
    */
-  static async generateRemindersForSchedule(scheduleId: string): Promise<void> {
+  static async generateRemindersForSchedule(): Promise<void> {
     const supabase = await createClient();
     const { getLocalDateString } = await import('@/lib/utils');
     

@@ -30,7 +30,6 @@ SUPABASE_SERVICE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 # AI
 OPENAI_API_KEY=sk-...
-MODELARTS_API_TOKEN=...
 
 # Push Notifications (generate with: npx web-push generate-vapid-keys)
 VAPID_PUBLIC_KEY=BEl62iUYgUivxIkv...
@@ -248,7 +247,6 @@ src/hooks/use-auth.ts        # Auth hooks
 
 - **Supabase Dashboard**: https://app.supabase.com
 - **OpenAI API Keys**: https://platform.openai.com/api-keys
-- **Huawei Cloud**: https://www.huaweicloud.com
 - **Google Cloud Console**: https://console.cloud.google.com
 - **Vercel**: https://vercel.com
 

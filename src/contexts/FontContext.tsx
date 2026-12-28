@@ -1,5 +1,5 @@
 'use client'
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 
 interface FontContextType {
     fontDyslexic: boolean;
@@ -8,26 +8,32 @@ interface FontContextType {
 
 const FontContext = createContext<FontContextType | undefined>(undefined);
 
+const STORAGE_KEY = 'fontDyslexic';
+
+function subscribe(onStoreChange: () => void) {
+    window.addEventListener('storage', onStoreChange);
+    return () => window.removeEventListener('storage', onStoreChange);
+}
+
+function getSnapshot() {
+    return localStorage.getItem(STORAGE_KEY) === 'true';
+}
+
+function getServerSnapshot() {
+    return false;
+}
+
 export function FontProvider({ children }: { children: React.ReactNode }) {
-    const [fontDyslexic, setFontDyslexic] = useState(false);
+    const fontDyslexic = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
     useEffect(() => {
-        // Load from localStorage
-        const saved = localStorage.getItem('fontDyslexic');
-        if (saved !== null) {
-            setFontDyslexic(JSON.parse(saved));
-        }
-    }, []);
-
-    useEffect(() => {
-        // Save to localStorage and apply to document
-        localStorage.setItem('fontDyslexic', JSON.stringify(fontDyslexic));
-        if (fontDyslexic) {
-            document.documentElement.classList.add('font-dyslexic');
-        } else {
-            document.documentElement.classList.remove('font-dyslexic');
-        }
+        document.documentElement.classList.toggle('font-dyslexic', fontDyslexic);
     }, [fontDyslexic]);
+
+    const setFontDyslexic = useCallback((value: boolean) => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+        window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+    }, []);
 
     return (
         <FontContext.Provider value={{ fontDyslexic, setFontDyslexic }}>

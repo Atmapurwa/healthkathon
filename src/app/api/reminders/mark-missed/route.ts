@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ReminderService } from '@/lib/services';
+import { getErrorMessage } from '@/lib/utils';
 
 /**
  * POST /api/reminders/mark-missed
@@ -13,10 +14,10 @@ export async function POST() {
       data: { count, message: `${count} reminders marked as missed` },
       error: null 
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to mark missed reminders:', error);
     return NextResponse.json(
-      { data: null, error: error.message },
+      { data: null, error: getErrorMessage(error) },
       { status: 500 }
     );
   }

@@ -34,12 +34,6 @@ export async function updateSession(request: NextRequest) {
 
   const user = data?.claims
 
-  // Public routes that don't require authentication
-  const publicRoutes = ['/login', '/auth', '/']
-  const isPublicRoute = publicRoutes.some(route => 
-    request.nextUrl.pathname === route || request.nextUrl.pathname.startsWith('/auth/')
-  )
-
   // Protected routes that require authentication
   const isProtectedRoute = request.nextUrl.pathname.startsWith('/medications') ||
                            request.nextUrl.pathname.startsWith('/reminders') ||

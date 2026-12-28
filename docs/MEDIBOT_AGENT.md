@@ -144,7 +144,7 @@ Adds information to the knowledge base.
 ### Agent Configuration
 ```typescript
 streamText({
-  model: provider("deepseek-v3.1"),
+  model: openai("gpt-4o-mini"),
   system: `You are Medibot, a helpful medical assistant...`,
   messages: convertToModelMessages(messages),
   maxSteps: 10,

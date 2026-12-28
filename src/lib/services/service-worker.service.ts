@@ -136,7 +136,7 @@ export class ServiceWorkerService {
     try {
       const subscription = await registration.pushManager.getSubscription();
       return subscription !== null;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -200,20 +200,23 @@ export class ServiceWorkerService {
     const registration = await this.getRegistration();
     if (!registration) return false;
 
-    // @ts-ignore - Periodic Background Sync is experimental
-    if ('periodicSync' in registration) {
-      try {
-        // @ts-ignore
-        await registration.periodicSync.register('check-reminders', {
-          minInterval: 60 * 60 * 1000, // 1 hour
-        });
-        console.log('✅ Periodic background sync registered');
-        return true;
-      } catch (error) {
-        console.warn('Periodic background sync not available:', error);
-        return false;
-      }
+    // Periodic Background Sync is experimental and missing from the DOM types.
+    const periodicSync = (registration as ServiceWorkerRegistration & {
+      periodicSync?: {
+        register(tag: string, options?: { minInterval?: number }): Promise<void>;
+      };
+    }).periodicSync;
+    if (!periodicSync) return false;
+
+    try {
+      await periodicSync.register('check-reminders', {
+        minInterval: 60 * 60 * 1000, // 1 hour
+      });
+      console.log('✅ Periodic background sync registered');
+      return true;
+    } catch (error) {
+      console.warn('Periodic background sync not available:', error);
+      return false;
     }
-    return false;
   }
 }

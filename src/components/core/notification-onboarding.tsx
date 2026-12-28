@@ -14,6 +14,14 @@ import { Bell, BellOff } from 'lucide-react';
 import { NotificationService } from '@/lib/services/notification.service';
 import { ServiceWorkerService } from '@/lib/services/service-worker.service';
 
+declare global {
+  interface Window {
+    NotificationService: typeof NotificationService;
+    ServiceWorkerService: typeof ServiceWorkerService;
+    showNotificationDialog: () => void;
+  }
+}
+
 export function NotificationOnboarding() {
   const [showDialog, setShowDialog] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -26,9 +34,9 @@ export function NotificationOnboarding() {
 
     // Expose untuk debugging di browser console
     if (typeof window !== 'undefined') {
-      (window as any).NotificationService = NotificationService;
-      (window as any).ServiceWorkerService = ServiceWorkerService;
-      (window as any).showNotificationDialog = () => {
+      window.NotificationService = NotificationService;
+      window.ServiceWorkerService = ServiceWorkerService;
+      window.showNotificationDialog = () => {
         console.log('🔔 Force showing dialog');
         setShowDialog(true);
       };

@@ -61,7 +61,7 @@ async function testPushNotification() {
   try {
     // Step 1: Check database table exists
     console.log('\n📋 Step 1: Checking database table...');
-    const { data: tables, error: tableError } = await supabase
+    const { error: tableError } = await supabase
       .from('push_subscriptions')
       .select('count')
       .limit(1);

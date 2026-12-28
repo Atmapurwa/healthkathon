@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CreateMedicationInput } from '@/lib/types/database.types';
+import { getErrorMessage } from '@/lib/utils';
 
 interface AddMedicationDialogProps {
   open: boolean;
@@ -79,9 +80,9 @@ export function AddMedicationDialog({ open, onOpenChange, onSuccess }: AddMedica
 
       onOpenChange(false);
       onSuccess?.();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to create medication:', error);
-      alert('Gagal menambahkan obat: ' + error.message);
+      alert('Gagal menambahkan obat: ' + getErrorMessage(error));
     } finally {
       setLoading(false);
     }

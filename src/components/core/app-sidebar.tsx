@@ -4,13 +4,9 @@ import * as React from "react"
 import {
     BellPlus,
     BotMessageSquare,
-    HeartPlus,
-    Home,
     LogOut,
-    Phone,
     Pill,
     Settings,
-    User,
 } from "lucide-react"
 import {
     Sidebar,
@@ -18,9 +14,7 @@ import {
     SidebarFooter,
     SidebarGroup,
     SidebarGroupContent,
-    SidebarGroupLabel,
     SidebarHeader,
-    SidebarInput,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
@@ -55,7 +49,7 @@ const dataNav = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { user, signOut, loading } = useAuth();
+    const { user, signOut } = useAuth();
 
     const getUserInitials = () => {
         if (!user?.user_metadata?.full_name && !user?.email) return 'U';

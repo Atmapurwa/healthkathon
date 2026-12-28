@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
@@ -36,6 +36,7 @@ import { format } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { id as localeId } from 'date-fns/locale';
 import { AddMedicationDialog } from '@/components/medications/add-medication-dialog';
+import { getErrorMessage } from '@/lib/utils';
 
 interface ReminderWithMedication extends Reminder {
     medication: Medication;
@@ -49,33 +50,48 @@ export default function RemindersPage() {
     const [addMedicationOpen, setAddMedicationOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('overview');
 
-    useEffect(() => {
-        initializePage();
+    const fetchReminders = useCallback(async () => {
+        try {
+            const response = await fetch('/api/reminders?view=today');
+            const result = await response.json();
+
+            if (result.data) {
+                setReminders(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch reminders:', error);
+        }
     }, []);
 
-    const initializePage = async () => {
-        setLoading(true);
+    const fetchStats = useCallback(async () => {
         try {
-            // First, mark any missed reminders
-            console.log('🔍 Checking for missed reminders...');
-            await fetch('/api/reminders/mark-missed', { method: 'POST' })
-                .then(res => res.json())
-                .then(result => {
-                    if (result.data?.count > 0) {
-                        console.log(`⚠️ Marked ${result.data.count} reminders as missed`);
-                    }
-                });
-            
-            // Then fetch all data
-            await fetchAllData();
+            console.log('📊 Fetching stats...');
+            const response = await fetch('/api/statistics/user');
+            const result = await response.json();
+            console.log('📊 Stats fetched:', result.data);
+            if (result.data) {
+                setStats(result.data);
+            }
         } catch (error) {
-            console.error('Failed to initialize page:', error);
-            toast.error('Gagal memuat data');
-            setLoading(false);
+            console.error('Failed to fetch stats:', error);
         }
-    };
+    }, []);
 
-    const fetchAllData = async () => {
+    const fetchAdherence = useCallback(async () => {
+        try {
+            console.log('📈 Fetching adherence...');
+            const response = await fetch('/api/statistics/adherence');
+            const result = await response.json();
+            console.log('📈 Adherence fetched:', result.data?.length || 0, 'items');
+            if (result.data) {
+                setAdherence(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch adherence:', error);
+        }
+    }, []);
+
+    const fetchAllData = useCallback(async () => {
         try {
             await Promise.all([
                 fetchReminders(),
@@ -88,48 +104,33 @@ export default function RemindersPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [fetchReminders, fetchStats, fetchAdherence]);
 
-    const fetchReminders = async () => {
+    const initializePage = useCallback(async () => {
+        setLoading(true);
         try {
-            const response = await fetch('/api/reminders?view=today');
-            const result = await response.json();
-            
-            if (result.data) {
-                setReminders(result.data);
-            }
-        } catch (error) {
-            console.error('Failed to fetch reminders:', error);
-        }
-    };
+            // First, mark any missed reminders
+            console.log('🔍 Checking for missed reminders...');
+            await fetch('/api/reminders/mark-missed', { method: 'POST' })
+                .then(res => res.json())
+                .then(result => {
+                    if (result.data?.count > 0) {
+                        console.log(`⚠️ Marked ${result.data.count} reminders as missed`);
+                    }
+                });
 
-    const fetchStats = async () => {
-        try {
-            console.log('📊 Fetching stats...');
-            const response = await fetch('/api/statistics/user');
-            const result = await response.json();
-            console.log('📊 Stats fetched:', result.data);
-            if (result.data) {
-                setStats(result.data);
-            }
+            // Then fetch all data
+            await fetchAllData();
         } catch (error) {
-            console.error('Failed to fetch stats:', error);
+            console.error('Failed to initialize page:', error);
+            toast.error('Gagal memuat data');
+            setLoading(false);
         }
-    };
+    }, [fetchAllData]);
 
-    const fetchAdherence = async () => {
-        try {
-            console.log('📈 Fetching adherence...');
-            const response = await fetch('/api/statistics/adherence');
-            const result = await response.json();
-            console.log('📈 Adherence fetched:', result.data?.length || 0, 'items');
-            if (result.data) {
-                setAdherence(result.data);
-            }
-        } catch (error) {
-            console.error('Failed to fetch adherence:', error);
-        }
-    };
+    useEffect(() => {
+        initializePage();
+    }, [initializePage]);
 
     const handleMarkAsTaken = async (reminderId: string) => {
         try {
@@ -160,9 +161,9 @@ export default function RemindersPage() {
             // Then fetch fresh data
             await fetchAllData();
             console.log('✅ Data refreshed');
-        } catch (error: any) {
+        } catch (error) {
             console.error('❌ Error:', error);
-            toast.error('Gagal: ' + error.message);
+            toast.error('Gagal: ' + getErrorMessage(error));
         }
     };
 
@@ -197,28 +198,10 @@ export default function RemindersPage() {
             // Then fetch fresh data
             await fetchAllData();
             console.log('✅ Data refreshed');
-        } catch (error: any) {
+        } catch (error) {
             console.error('❌ Error:', error);
-            toast.error('Gagal: ' + error.message);
+            toast.error('Gagal: ' + getErrorMessage(error));
         }
-    };
-
-    const getStatusBadge = (status: ReminderStatus) => {
-        const config: Record<ReminderStatus, { variant: any; label: string; icon: any }> = {
-            pending: { variant: 'default', label: 'Menunggu', icon: Clock },
-            sent: { variant: 'secondary', label: 'Dikirim', icon: Bell },
-            taken: { variant: 'default', label: 'Sudah Minum', icon: CheckCircle2 },
-            skipped: { variant: 'outline', label: 'Dilewati', icon: XCircle },
-            missed: { variant: 'destructive', label: 'Terlewat', icon: AlertCircle },
-        };
-
-        const { variant, label, icon: Icon } = config[status];
-        return (
-            <Badge variant={variant} className="flex items-center gap-1">
-                <Icon className="w-3 h-3" />
-                {label}
-            </Badge>
-        );
     };
 
     const getAdherenceColor = (rate: number) => {
@@ -682,7 +665,10 @@ function ReminderCard({
     const isTaken = reminder.status === 'taken';
 
     const getStatusBadge = (status: ReminderStatus) => {
-        const config: Record<ReminderStatus, { variant: any; label: string }> = {
+        const config: Record<
+            ReminderStatus,
+            { variant: React.ComponentProps<typeof Badge>['variant']; label: string }
+        > = {
             pending: { variant: 'default', label: 'Menunggu' },
             sent: { variant: 'secondary', label: 'Dikirim' },
             taken: { variant: 'default', label: 'Sudah Minum' },
@@ -732,7 +718,7 @@ function ReminderCard({
                                     // Fallback to formatInTimeZone
                                     try {
                                         return `${formatInTimeZone(timeStr, 'UTC', 'HH:mm')} WIB`;
-                                    } catch (e) {
+                                    } catch {
                                         return timeStr;
                                     }
                                 })()}

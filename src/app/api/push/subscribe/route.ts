@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getErrorMessage } from '@/lib/utils';
 
 // POST /api/push/subscribe - Save push subscription
 export async function POST(request: NextRequest) {
@@ -39,10 +40,10 @@ export async function POST(request: NextRequest) {
 
     console.log('✅ Push subscription saved for user:', user.id);
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in /api/push/subscribe:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to save subscription' },
+      { error: getErrorMessage(error) || 'Failed to save subscription' },
       { status: 500 }
     );
   }

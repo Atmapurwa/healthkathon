@@ -26,8 +26,7 @@ This gives you login and basic medication management. AI and push notifications 
 **A:** Free tiers are available for:
 
 - **Supabase** - Up to 500MB database, 50,000 monthly active users
-- **OpenAI** - Pay per use, very cheap for personal use ($0.0001/1K tokens for embeddings)
-- **Huawei ModelArts** - Check their pricing page
+- **OpenAI** - Pay per use; API pricing depends on the selected model
 - **Vercel** - Free hobby tier for hosting
 
 For personal/testing use, you can likely stay within free tiers.
@@ -141,18 +140,13 @@ For better iOS support, consider building a native app or using services like On
 
 ## 🤖 AI & Chatbot
 
-### Q: What's the difference between OpenAI and Huawei ModelArts?
+### Q: Which AI provider does the chatbot use?
 
-**A:**
-
-- **OpenAI** - Used only for generating embeddings (RAG system)
-- **Huawei ModelArts** - Powers the actual chatbot responses
-
-Both are needed for full AI functionality.
+**A:** The chatbot and RAG embeddings both use OpenAI. Set `OPENAI_API_KEY` in `.env.local`.
 
 ### Q: Can I use a different LLM provider?
 
-**A:** Yes! You can replace Huawei ModelArts with:
+**A:** Yes. You can replace OpenAI with another provider, such as:
 
 - OpenAI GPT-4
 - Anthropic Claude

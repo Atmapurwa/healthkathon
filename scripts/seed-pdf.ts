@@ -12,16 +12,17 @@ config({ path: path.resolve(process.cwd(), ".env") });
 import fs from "fs";
 import { PDFParse } from "pdf-parse";
 import { createClient } from "@supabase/supabase-js";
-import { openai } from "@ai-sdk/openai";
 import { embedMany } from "ai";
 import { nanoid } from "nanoid";
+import {
+  documentEmbeddingOptions,
+  getEmbeddingModel,
+} from "../src/lib/ai/embedding-model";
 
 // Initialize Supabase client
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
-
-const embeddingModel = openai.embedding("text-embedding-ada-002");
 
 // Improved chunking function
 function chunkText(text: string, maxLength: number = 1000): string[] {
@@ -106,8 +107,9 @@ async function processPDF(pdfPath: string) {
     );
 
     const { embeddings } = await embedMany({
-      model: embeddingModel,
+      model: getEmbeddingModel(),
       values: batch,
+      providerOptions: documentEmbeddingOptions,
     });
 
     // Prepare embeddings for insertion
