@@ -82,6 +82,7 @@ export default function InteractionsPage() {
 
     // Load user's medications from Supabase
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch updates state after the request resolves
         loadMedications();
     }, [loadMedications]);
 

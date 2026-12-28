@@ -89,6 +89,7 @@ export class NotificationService {
       notification.onclick = () => {
         window.focus();
         // Navigate ke halaman medications atau reminders
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- runs from a Notification onclick handler, not a React render
         window.location.href = '/medications';
         notification.close();
       };

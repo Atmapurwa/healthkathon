@@ -29,6 +29,7 @@ export function NotificationOnboarding() {
 
   useEffect(() => {
     // Mark as mounted (client-side only)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marks hydration complete on the client
     setIsMounted(true);
     console.log('✅ NotificationOnboarding component mounted');
 

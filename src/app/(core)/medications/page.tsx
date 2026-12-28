@@ -53,11 +53,13 @@ export default function MedicationsPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch updates state after the request resolves
     fetchMedications();
   }, [fetchMedications]);
 
   useEffect(() => {
     if (selectedMedication) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch updates state after the request resolves
       fetchSchedules(selectedMedication.id);
     }
   }, [selectedMedication, fetchSchedules]);
